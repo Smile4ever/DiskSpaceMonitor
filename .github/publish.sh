@@ -8,6 +8,10 @@ what=$1 version=$2
 # Packages arrive in folders; on the release page they stand next to each other.
 mkdir -p packages
 find packages -mindepth 2 -type f -exec mv -t packages {} +
+# GitHub makes a dot of a space in a name. The lists below must have the names that people get.
+for f in packages/*\ *; do
+  [ ! -f "$f" ] || mv "$f" "${f// /.}"
+done
 if [ -z "$(ls -p packages | grep -v / || true)" ]; then
   echo "::warning::There are no packages to publish"
   exit "$([ "$what" = add ] && echo 0 || echo 1)"
