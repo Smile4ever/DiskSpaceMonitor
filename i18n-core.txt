@@ -1,0 +1,83 @@
+This account is not connected any more.
+Still busy.
+This disk is not there any more.
+This folder is gone.
+This file is gone.
+The app can only see how much is free in this account, not which files there are.
+Claude Code is not installed.
+You can still list the largest items.
+Only for the disks inside this computer and cloud storage.
+protected
+Not in the list any more.
+There is no list.
+rclone is missing. Install this app again.
+rclone gave no usable list.
+Cancelled.
+This account has no fixed limit.
+rclone gave no usable answer.
+The service does not say how much is free.
+There is no access stored.
+{0} does not answer: {1}
+{0} could not start: {1}
+rclone could not start.
+The sign-in was not finished.
+{0} is already connected.
+Your browser is still signed in with that account: sign out there first.
+This account has no OneDrive.
+rclone gave no answer.
+The sign-in took too long.
+{0} needs a client ID and secret of your own.
+Another sign-in is still open.
+Not saved: {0}
+The history cannot be read: {0}
+Enter numbers of 0 or more.
+The cloud limit is a percentage of at most 100.
+Cloud accounts can be checked every 5 to 1440 minutes.
+MEGA does not accept this. Check the mail address, the password and the code.
+The urgent limit must be lower than the warning limit.
+This took too long.
+Claude Code gave no usable answer.
+not moved
+not moved, or only in part
+The new version cannot be downloaded: {0}
+The new version was not installed: {0}
+This is the newest version.
+Checking
+Open
+Open storage settings
+Exit
+Disk almost full
+Disk space warning
+Cloud storage almost full
+Network drive almost full
+{0} has only {1} GB free.
+{0} lost {1} GB in the past hour; {2} GB left.
+{0} {1} of {2} GB free
+This does not work on this system.
+There is no command.
+Not started.
+Not compressed.
+These files are not the same any more.
+This file is no saved list.
+This is no valid regular expression.
+Only for the disks of this computer.
+Only for the disks inside this computer.
+There is something with this name already.
+Invalid filter: {0}
+The disk changed since. Look for deleted files again.
+Only zeros are left: the disk wiped this file.
+Deleted files can only be found on disks with NTFS, FAT or exFAT.
+The table of files cannot be read.
+The disk ends too soon.
+Only an administrator may look for deleted files.
+Windows did not accept this change.
+Show what takes up space
+The address starts with https:// or http://.
+Fill in the name of the account.
+A field has a character that cannot be used.
+This storage has no website.
+The server does not accept these keys, or not for this folder.
+This virtual disk is in use.
+This is not a virtual disk.
+Windows made no shadow copy ({0}).
+Only an administrator may do this.

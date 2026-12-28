@@ -1,0 +1,192 @@
+name: CI
+
+on:
+  push:
+    # Dependabot opens a pull request at once, and that is tested already.
+    branches-ignore: ['dependabot/**']
+  pull_request:
+  workflow_dispatch:
+
+# Actions are fixed to one commit: a tag can be moved to other code later. Dependabot proposes newer ones.
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going. On main every run is on its own: a release may
+# be in it, and the next one should not wait until GitHub has a Mac for this one.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tests and checks
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev
+      - run: cargo fmt --check
+        working-directory: src-tauri
+      - run: npm ci
+      - run: npm run i18n
+      - run: npm run build
+      - run: cargo test
+        working-directory: src-tauri
+      - run: cargo clippy -- -D warnings
+        working-directory: src-tauri
+
+  # Known vulnerabilities in the libraries. Apart from the rest: a new one should be seen, and not stop a build.
+  audit:
+    name: Known vulnerabilities
+    runs-on: ubuntu-22.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: npm audit --audit-level=high
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit
+        working-directory: src-tauri
+
+  # Decides whether this push becomes a release: a push to main whose version is
+  # higher than the newest version tag, and whose CHANGELOG heading no longer says "not released yet".
+  version:
+    name: Release needed?
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - id: v
+        shell: bash
+        run: |
+          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          cargo=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          if [ "$v" != "$pkg" ] || [ "$v" != "$cargo" ]; then
+            echo "::error::Versions differ: tauri.conf.json $v, package.json $pkg, Cargo.toml $cargo"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          last=$(git tag -l '[0-9]*' | sort -V | tail -1)
+          echo "Version $v, last release ${last:-none}"
+          release=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            if [ -z "$last" ] || { [ "$v" != "$last" ] && [ "$(printf '%s\n%s\n' "$last" "$v" | sort -V | tail -1)" = "$v" ]; }; then
+              heading=$(grep -m1 -F "## $v " CHANGELOG.md || true)
+              if [ -z "$heading" ]; then
+                echo "::warning::No release: CHANGELOG.md has no heading for $v"
+              elif echo "$heading" | grep -qi "not released"; then
+                echo "::notice::No release: CHANGELOG.md still says $v is not released yet"
+              else
+                release=true
+              fi
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  # Windows is apart from the others, because a release does not wait for those: a Mac at GitHub can take hours.
+  windows:
+    name: Windows
+    needs: check
+    uses: ./.github/workflows/package.yml
+    secrets: inherit
+    with: { os: windows-latest }
+  macos:
+    name: macOS
+    needs: check
+    uses: ./.github/workflows/package.yml
+    secrets: inherit
+    with: { os: macos-latest }
+  # The older Ubuntu makes the packages work on more distributions.
+  linux:
+    name: Linux
+    needs: check
+    uses: ./.github/workflows/package.yml
+    secrets: inherit
+    with: { os: ubuntu-22.04 }
+
+  # A new version comes out as soon as the package for Windows is there; `windows` itself waits for the tests of the code.
+  release:
+    name: Publish release (only for a new version)
+    needs: [version, windows]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: DiskSpaceMonitor-Windows
+          path: packages
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        shell: bash
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v v="$V" '
+            index($0, "## " v " ") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > all.md
+          # On the release page a link such as docs/features.md needs its full address.
+          sed -E "s#\]\((https?:|\#)#]\x01\1#g; s#\]\(#](https://github.com/$GITHUB_REPOSITORY/blob/$V/#g; s#\]\x01#](#g" all.md > notes.md
+      - run: bash .github/publish.sh new "$V"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+
+  # The other packages follow. One job after the other, because both change latest.json and SHA256SUMS.
+  others:
+    name: Add Linux to the release
+    needs: [version, release, linux]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.linux.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: DiskSpaceMonitor-Linux
+          path: packages
+          merge-multiple: true
+      - run: bash .github/publish.sh add "$V"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+
+  mac:
+    name: Add macOS to the release
+    needs: [version, release, others, macos]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.macos.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: DiskSpaceMonitor-macOS
+          path: packages
+          merge-multiple: true
+      - run: bash .github/publish.sh add "$V"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}

@@ -1,0 +1,47 @@
+[package]
+name = "disk-space-monitor"
+version = "1.0.0"
+description = "Watches free disk space from the system tray and warns in time"
+authors = ["Geoffrey De Belie"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+rayon = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["disk"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+sys-locale = "0.3"
+# Only asks a cloud service which account is signed in.
+ureq = { version = "3", features = ["json"] }
+tauri-plugin-clipboard-manager = "2"
+# To choose a folder, and where a list is saved.
+tauri-plugin-dialog = "2"
+regex = "1"
+# To find files with the same content.
+sha2 = "0.11"
+# For the icons that the system has for files.
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+# For the recycle bin, icons and properties, and to recognise USB and network drives. The version of Tauri itself.
+windows = { version = "0.62", features = ["Win32_Devices_PortableDevices", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_NetworkManagement_WNet", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_Storage_Vhd", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Rpc", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_Wmi", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+# Follows changes, so that a disk is read in full only once.
+notify = "9"
+
+[profile.release]
+strip = true
+lto = "thin"

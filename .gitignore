@@ -1,0 +1,12 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/target-test
+src-tauri/gen/schemas
+src-tauri/binaries
+__pycache__
+# Secrets belong outside this folder. This is only a last resort.
+client_secret*.json
+rclone.conf
+*.key
+.env*
