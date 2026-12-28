@@ -3,7 +3,9 @@ use crate::filter::Filter;
 use crate::scan::{self, Changes, Entry, Folder, Listing, Progress};
 use serde::Serialize;
 use std::collections::VecDeque;
-use std::path::{Path, PathBuf};
+#[cfg(any(windows, target_os = "macos"))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
@@ -11,10 +13,12 @@ use std::time::{Duration, Instant};
 /// Linux limits how many folders a program may follow, too few for a whole disk.
 pub const FOLLOWS: bool = cfg!(any(windows, target_os = "macos"));
 /// Above this, reading everything is as quick.
+#[cfg(any(windows, target_os = "macos"))]
 const MOST: usize = 50_000;
 /// Now and then a full reading, in case the system ever kept a change to itself.
 const OLDEST: Duration = Duration::from_secs(24 * 60 * 60);
 /// How many changes the window can look back.
+#[cfg(any(windows, target_os = "macos"))]
 const SEEN: usize = 1000;
 
 /// Something that happened on the disk.
@@ -33,6 +37,7 @@ pub struct Event {
 #[derive(Default)]
 struct Log {
     events: VecDeque<Event>,
+    #[cfg(any(windows, target_os = "macos"))]
     count: u64,
 }
 
