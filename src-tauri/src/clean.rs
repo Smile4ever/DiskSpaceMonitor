@@ -534,7 +534,7 @@ pub async fn move_to_trash(app: AppHandle, ids: Vec<usize>) -> Result<Outcome, S
         }
         lock(&clean.items).retain(|i| !outcome.moved.contains(&i.id));
         if in_cloud {
-            crate::check_clouds(&app);
+            crate::check_clouds(&app, None);
         } else {
             crate::check(&app);
         }

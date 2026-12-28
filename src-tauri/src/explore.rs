@@ -916,7 +916,7 @@ pub async fn remove(app: AppHandle, disk: String, items: Vec<Vec<String>>, forev
                     Err(e) => outcome.failed.push((item.last().cloned().unwrap_or_default(), e)),
                 }
             }
-            crate::check_clouds(&app);
+            crate::check_clouds(&app, None);
             return Ok(outcome);
         }
         act(&app, &disk, &items, |path| if forever { trash::delete(path) } else { trash::trash(path) })

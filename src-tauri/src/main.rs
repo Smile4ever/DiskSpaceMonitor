@@ -182,12 +182,13 @@ fn check_networks(app: &AppHandle, log: bool) {
     }
 }
 
-/// Asks every connected service for its free space. Slow: it goes over the internet.
-fn check_clouds(app: &AppHandle) {
+/// Asks every connected account, or only this one, for its free space. Slow: it goes over the internet.
+fn check_clouds(app: &AppHandle, only: Option<&str>) {
+    let asked = |remote: &str| only.is_none_or(|o| o == remote);
     let shared = app.state::<App>();
     let rclone = Rclone::find(&shared.folder);
     if let Some(rclone) = &rclone {
-        for account in cloud::accounts(&shared.folder).iter().filter(|a| a.incomplete()) {
+        for account in cloud::accounts(&shared.folder).iter().filter(|a| a.incomplete() && asked(&a.remote)) {
             if let Err(e) = rclone.complete(&shared.folder, &account.remote) {
                 eprintln!("account not complete: {e}");
             }
@@ -195,7 +196,7 @@ fn check_clouds(app: &AppHandle) {
     }
     let accounts = cloud::accounts(&shared.folder);
     let mut clouds = cloud::overview(&shared.folder);
-    for cloud in clouds.iter_mut().filter(|c| c.connected) {
+    for cloud in clouds.iter_mut().filter(|c| c.connected && asked(&c.id)) {
         let title = accounts.iter().find(|a| a.remote == cloud.id).map(cloud::Account::title).unwrap_or_default();
         match rclone.as_ref().map(|r| r.space(&cloud.id, &title)) {
             None => cloud.error = Some("rclone is missing. Install this app again.".into()),
@@ -205,8 +206,17 @@ fn check_clouds(app: &AppHandle) {
             Some(Err(e)) => cloud.error = Some(e),
         }
     }
+    // Without what was not asked, or it would be in the history again.
     let spaces: Vec<Disk> = clouds.iter().filter_map(|c| c.space.clone()).collect();
-    shared.state().clouds = clouds;
+    {
+        let mut state = shared.state();
+        for cloud in clouds.iter_mut().filter(|c| !asked(&c.id)) {
+            if let Some(known) = state.clouds.iter().find(|c| c.id == cloud.id) {
+                *cloud = known.clone();
+            }
+        }
+        state.clouds = clouds;
+    }
     watch(app, &spaces, &t("Cloud storage almost full", &[]));
 }
 
@@ -358,7 +368,7 @@ async fn connect_cloud(
         };
         shared.connecting.store(false, Relaxed);
         let remote = result?;
-        check_clouds(&app);
+        check_clouds(&app, None);
         // The window need not wait for this.
         let handle = app.clone();
         std::thread::spawn(move || clean::prepare_clouds(&handle));
@@ -382,7 +392,7 @@ async fn connect_storage(app: AppHandle, id: String, values: Vec<(String, String
         let result = rclone.connect_storage(&shared.folder, service, &values, &inside, &shared.cancel_connect);
         shared.connecting.store(false, Relaxed);
         let remote = result?;
-        check_clouds(&app);
+        check_clouds(&app, None);
         let handle = app.clone();
         std::thread::spawn(move || clean::prepare_clouds(&handle));
         Ok(remote)
@@ -391,16 +401,17 @@ async fn connect_storage(app: AppHandle, id: String, values: Vec<(String, String
     .map_err(|e| e.to_string())?
 }
 
-/// Between the regular checks, when the user asks for it.
+/// Between the regular checks, when the user asks for it: one account, or all of them.
 #[tauri::command]
-async fn check_now(app: AppHandle) -> Result<(), String> {
-    static BUSY: AtomicBool = AtomicBool::new(false);
-    if !BUSY.swap(true, Relaxed) {
-        let result = tauri::async_runtime::spawn_blocking(move || check_clouds(&app)).await;
-        BUSY.store(false, Relaxed);
-        result.map_err(|e| e.to_string())?;
-    }
-    Ok(())
+async fn check_now(app: AppHandle, id: Option<String>) -> Result<(), String> {
+    /// One after the other.
+    static TURN: Mutex<()> = Mutex::new(());
+    tauri::async_runtime::spawn_blocking(move || {
+        let _turn = clean::lock(&TURN);
+        check_clouds(&app, id.as_deref());
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// The window itself may not always do this outside a click.
@@ -423,7 +434,7 @@ async fn disconnect_cloud(app: AppHandle, id: String) -> Result<(), String> {
         }
         Rclone::find(&folder).ok_or("rclone is missing. Install this app again.")?.disconnect(&id)?;
         clean::forget_cloud(&app, &id);
-        check_clouds(&app);
+        check_clouds(&app, None);
         Ok(())
     })
     .await
@@ -563,7 +574,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         // without end: an account can stay out of order.
         let mut early = 3;
         loop {
-            check_clouds(&handle);
+            check_clouds(&handle, None);
             let soon = !clean::prepare_clouds(&handle) && early > 0;
             early = if soon { early - 1 } else { early };
             let start = std::time::Instant::now();

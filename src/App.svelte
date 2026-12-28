@@ -103,19 +103,25 @@
     page = 'clean';
   }
 
-  let checking = $state(''); // of the accounts, when the user asked for it: busy, done
-  let seen;
-  async function check() {
-    if (checking === 'busy') return;
-    clearTimeout(seen);
-    checking = 'busy';
+  let checking = $state({}); // per account, when the user asked for it: busy, done
+  const seen = {};
+  /** Asks one account for its free space, or all of them. */
+  async function check(one = null) {
+    const keys = (one ? [one] : clouds.filter((c) => c.connected)).map((p) => p.key);
+    if (keys.some((k) => checking[k] === 'busy')) return;
+    for (const k of keys) {
+      clearTimeout(seen[k]);
+      checking[k] = 'busy';
+    }
     // Long enough to see that something happens.
-    const asked = invoke('check_now').catch((e) => tm(e));
+    const asked = invoke('check_now', { id: one?.remote ?? null }).catch((e) => tm(e));
     const [wrong] = await Promise.all([asked, new Promise((done) => setTimeout(done, 700))]);
     await refresh();
-    checking = wrong ? '' : 'done';
     if (wrong) error = wrong;
-    seen = setTimeout(() => (checking = ''), 5000);
+    for (const k of keys) {
+      checking[k] = wrong ? '' : 'done';
+      seen[k] = setTimeout(() => (checking[k] = ''), 5000);
+    }
   }
 
   const run = (name, args) => invoke(name, args).catch((e) => (error = tm(e)));
@@ -142,7 +148,8 @@
       inFiles,
       cloud && p.connected && !p.storage && ['Open website', () => run('reveal_folder', { disk: command(p), below: [] })],
       p.kind === 'fixed' && navigator.userAgent.includes('Windows') && ['Open recycle bin', () => run('tool', { name: 'bin', disk: command(p) })],
-      cloud && p.connected && ['Check now', check, checking !== 'busy'],
+      cloud && p.connected && ['Check now', () => check(p), checking[p.key] !== 'busy'],
+      cloud && p.connected && ['Check all', () => check(), !Object.values(checking).includes('busy')],
       line,
       // A running analysis of another place goes first.
       files && known && ['fixed', 'cloud'].includes(p.kind) && ['Free up space', () => cleanUp(p), !cleanBusy || cleaning?.key === p.key],
@@ -172,7 +179,7 @@
 <svelte:window oncontextmenu={noBrowserMenu} />
 
 {#snippet entry(p, state, list)}
-  {@const now = p.kind === 'cloud' && p.connected ? checking : ''}
+  {@const now = p.kind === 'cloud' && p.connected ? checking[p.key] : ''}
   <button class="entry" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-current={page === 'place' && p.key === place?.key ? 'page' : undefined} onclick={() => open(p.key)} oncontextmenu={(e) => placeMenu(e, p, list)}>
     <Icon name={p.kind} />
     <span class="grow">
