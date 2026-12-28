@@ -871,7 +871,15 @@ mod tests {
         rclone.accept().unwrap();
         drop(rclone);
         for _ in 0..2 {
-            let mut browser = TcpStream::connect_timeout(&ADDRESS.parse().unwrap(), Duration::from_secs(5)).unwrap();
+            // Until the page has taken over the address, Linux and macOS refuse at once; Windows tries again by itself.
+            let start = Instant::now();
+            let mut browser = loop {
+                match TcpStream::connect_timeout(&ADDRESS.parse().unwrap(), Duration::from_secs(5)) {
+                    Ok(stream) => break stream,
+                    Err(e) => assert!(start.elapsed() < Duration::from_secs(5), "{e}"),
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            };
             browser.write_all(b"GET /?code=x HTTP/1.1\r\n\r\n").unwrap();
             let mut text = String::new();
             browser.read_to_string(&mut text).unwrap();
