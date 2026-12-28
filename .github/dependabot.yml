@@ -9,6 +9,8 @@ updates:
     directory: /src-tauri
     schedule: { interval: monthly }
     groups: { rust: { patterns: ["*"], update-types: [minor, patch] } }
+    # The app uses the version of Tauri itself. Remove this once Tauri has moved on.
+    ignore: [{ dependency-name: windows, versions: ["0.101.x"] }]
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
