@@ -64,9 +64,45 @@ struct Pending {
     all: bool,
 }
 
+/// After this long without a question, a tree is packed: together, millions of files take much memory.
+pub const REST: Duration = Duration::from_secs(5 * 60);
+
+enum Content {
+    Open(Folder),
+    Packed(Vec<Vec<u8>>),
+}
+
 struct Tree {
-    folder: Folder,
+    content: Content,
     read: Instant,
+    used: Instant,
+}
+
+impl Tree {
+    fn new(folder: Folder) -> Self {
+        Self { content: Content::Open(folder), read: Instant::now(), used: Instant::now() }
+    }
+
+    /// Unpacks it first when needed, which is much quicker than reading the disk.
+    fn folder(&mut self) -> Result<&mut Folder, String> {
+        self.used = Instant::now();
+        if let Content::Packed(packed) = &self.content {
+            self.content = Content::Open(Folder::unpack(packed).map_err(|e| e.to_string())?);
+        }
+        match &mut self.content {
+            Content::Open(folder) => Ok(folder),
+            Content::Packed(_) => Err("This folder is gone.".into()),
+        }
+    }
+
+    fn pack(&mut self) {
+        if let Content::Open(folder) = &self.content {
+            match folder.pack() {
+                Ok(packed) => self.content = Content::Packed(packed),
+                Err(e) => eprintln!("list of files not packed: {e}"),
+            }
+        }
+    }
 }
 
 pub struct Index {
@@ -199,13 +235,14 @@ impl Index {
         if self.follows() && !pending.all {
             let mut tree = lock(&self.tree);
             if let Some(tree) = tree.as_mut().filter(|t| t.read.elapsed() < OLDEST) {
-                pool.install(|| tree.folder.update(&self.root, &pending.changes, &self.filter, progress));
+                let folder = tree.folder()?;
+                pool.install(|| folder.update(&self.root, &pending.changes, &self.filter, progress));
                 return self.finish(progress);
             }
         }
         let folder = pool.install(|| self.read(progress))?;
         self.finish(progress)?;
-        *lock(&self.tree) = Some(Tree { folder, read: Instant::now() });
+        *lock(&self.tree) = Some(Tree::new(folder));
         Ok(())
     }
 
@@ -242,9 +279,25 @@ impl Index {
         let _reading = self.start(&progress)?;
         let pool = scan::pool(2)?;
         if let Some(tree) = lock(&self.tree).as_mut() {
-            pool.install(|| tree.folder.update(&self.root, changes, &self.filter, &progress));
+            let folder = tree.folder()?;
+            pool.install(|| folder.update(&self.root, changes, &self.filter, &progress));
         }
         Ok(())
+    }
+
+    /// Something from the tree as last read; None when that would mean waiting for a first reading.
+    pub fn ready<T>(&self, work: impl FnOnce(&Folder) -> T) -> Option<T> {
+        lock(&self.tree).as_mut()?.folder().ok().map(|folder| work(folder))
+    }
+
+    /// Packs the tree when nobody asked for it lately.
+    pub fn rest(&self) {
+        // Never waits: a tree that is in use now does not have to be packed.
+        if let Some(tree) = self.tree.try_lock().ok().as_mut().and_then(|t| t.as_mut()) {
+            if tree.used.elapsed() >= REST {
+                tree.pack();
+            }
+        }
     }
 
     pub fn prepare(&self) {
@@ -257,16 +310,12 @@ impl Index {
 
     /// The largest files and folders as they are now.
     pub fn largest(&self, progress: &Arc<Progress>) -> Result<Vec<Entry>, String> {
-        self.refresh(false, progress)?;
-        Ok(lock(&self.tree).as_ref().map(|t| t.folder.largest(&self.root, scan::SMALLEST)).unwrap_or_default())
+        self.with(true, progress, |tree| tree.largest(&self.root, scan::SMALLEST))
     }
 
     /// The largest files and folders as last read.
     pub fn known(&self, progress: &Arc<Progress>) -> Result<Vec<Entry>, String> {
-        if lock(&self.tree).is_none() {
-            self.refresh(true, progress)?;
-        }
-        Ok(lock(&self.tree).as_ref().map(|t| t.folder.largest(&self.root, scan::SMALLEST)).unwrap_or_default())
+        self.with(false, progress, |tree| tree.largest(&self.root, scan::SMALLEST))
     }
 
     /// With everything as last read; `fresh` brings it up to date first.
@@ -274,7 +323,7 @@ impl Index {
         if fresh || lock(&self.tree).is_none() {
             self.refresh(!fresh, progress)?;
         }
-        lock(&self.tree).as_ref().map(|t| work(&t.folder)).ok_or_else(|| "This folder is gone.".into())
+        lock(&self.tree).as_mut().ok_or("This folder is gone.")?.folder().map(|folder| work(folder))
     }
 
     /// One folder.
@@ -311,6 +360,11 @@ mod tests {
         index.browse(&[], true, &progress).unwrap();
         assert_eq!(progress.files.load(Relaxed), 50);
 
+        // Changes also reach a tree that was packed meanwhile.
+        lock(&index.tree).as_mut().unwrap().pack();
+        assert!(matches!(lock(&index.tree).as_ref().unwrap().content, Content::Packed(_)));
+        assert_eq!(index.browse(&["old".into()], false, &progress).unwrap().items.len(), 50);
+        lock(&index.tree).as_mut().unwrap().pack();
         fs::create_dir_all(dir.join("new/deep")).unwrap();
         fs::write(dir.join("new/deep/big"), vec![1u8; 101 << 20]).unwrap();
         std::thread::sleep(Duration::from_secs(2));

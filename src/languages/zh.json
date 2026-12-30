@@ -518,11 +518,18 @@
  "Open recycle bin": "打开回收站",
  "Already connected": "已连接",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "您的浏览器可能仍登录着该账户。请先在那里退出 {0}，或在登录页面选择另一个账户。",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "如果一直如此，请在“添加账户”页面断开该账户并重新连接。应用也会自动继续重试。",
+ "Check failed": "检查失败",
+ "Check failed: {0}": "检查失败：{0}",
+ "Last checked: {0}": "上次检查：{0}",
+ "The app keeps trying by itself.": "应用会自动继续重试。",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} 不再接受此应用的访问权限。请断开该账户并重新连接。",
  "Checked": "已检查",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude 可以看到名称、大小和日期，这些信息会发送给 Anthropic。它无法打开文件。它可以建议删除哪些内容，但只有您才能让其执行。每个问题都计入您的 Claude 用量。",
  "Propose what I can delete here": "建议我可以在这里删除什么",
  "Nothing happens until you agree.": "在您同意之前不会执行任何操作。",
  "Nothing was deleted.": "未删除任何内容。",
- "Proposal to delete": "删除建议"
+ "Proposal to delete": "删除建议",
+ "Also show the files": "同时显示文件",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "应用只能看到文件的名称、大小和日期，看不到内容，也不能更改任何东西。Google 会警告说它未验证此应用；请在那里选择“高级”以继续。",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "要在这里也看到文件，请断开此账户，然后勾选文件并重新连接。"
 }

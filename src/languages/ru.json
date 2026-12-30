@@ -518,11 +518,18 @@
  "Open recycle bin": "Открыть корзину",
  "Already connected": "Уже подключено",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Возможно, в браузере ещё выполнен вход в этот аккаунт. Сначала выйдите там из {0} или выберите другой аккаунт на странице входа.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Если это не проходит, отключите аккаунт на странице «Добавить аккаунт» и подключите его снова. Приложение также продолжает пробовать само.",
+ "Check failed": "Проверка не удалась",
+ "Check failed: {0}": "Проверка не удалась: {0}",
+ "Last checked: {0}": "Последняя проверка: {0}",
+ "The app keeps trying by itself.": "Приложение продолжает пробовать само.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} больше не принимает доступ этого приложения. Отключите аккаунт и подключите его снова.",
  "Checked": "Проверено",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude видит имена, размеры и даты, которые отправляются в Anthropic. Он не может открывать файлы. Он может предложить, что удалить, но выполнить это можете только вы. Каждый вопрос учитывается в вашем использовании Claude.",
  "Propose what I can delete here": "Предложи, что здесь можно удалить",
  "Nothing happens until you agree.": "Ничего не произойдёт без вашего согласия.",
  "Nothing was deleted.": "Ничего не удалено.",
- "Proposal to delete": "Предложение удалить"
+ "Proposal to delete": "Предложение удалить",
+ "Also show the files": "Показывать и файлы",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Приложение видит имена, размеры и даты файлов, но не их содержимое, и ничего не может изменить. Google предупредит, что не проверял это приложение; чтобы продолжить, выберите «Дополнительные настройки».",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Чтобы видеть здесь и файлы, отключите этот аккаунт и подключите его снова, отметив файлы."
 }

@@ -518,11 +518,18 @@
  "Open recycle bin": "Otwórz kosz",
  "Already connected": "Już połączone",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Przeglądarka może być nadal zalogowana na to konto. Najpierw wyloguj się tam z {0} albo wybierz inne konto na stronie logowania.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Jeśli to nie minie, odłącz konto na stronie Dodaj konto i połącz je ponownie. Aplikacja także sama ponawia próby.",
+ "Check failed": "Sprawdzanie nie powiodło się",
+ "Check failed: {0}": "Sprawdzanie nie powiodło się: {0}",
+ "Last checked: {0}": "Ostatnio sprawdzono: {0}",
+ "The app keeps trying by itself.": "Aplikacja sama ponawia próby.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} nie akceptuje już dostępu tej aplikacji. Odłącz konto i połącz je ponownie.",
  "Checked": "Sprawdzono",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude widzi nazwy, rozmiary i daty, które trafiają do Anthropic. Nie może otwierać plików. Może zaproponować, co usunąć, ale tylko Ty możesz to zatwierdzić. Każde pytanie wlicza się do Twojego użycia Claude.",
  "Propose what I can delete here": "Zaproponuj, co mogę tu usunąć",
  "Nothing happens until you agree.": "Nic się nie stanie bez Twojej zgody.",
  "Nothing was deleted.": "Nic nie usunięto.",
- "Proposal to delete": "Propozycja usunięcia"
+ "Proposal to delete": "Propozycja usunięcia",
+ "Also show the files": "Pokaż także pliki",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Aplikacja widzi nazwy, rozmiary i daty plików, ale nie ich zawartość, i nie może niczego zmienić. Google ostrzega, że nie sprawdził tej aplikacji; aby kontynuować, wybierz Zaawansowane.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Aby zobaczyć tu także pliki, odłącz to konto i połącz je ponownie z zaznaczonymi plikami."
 }

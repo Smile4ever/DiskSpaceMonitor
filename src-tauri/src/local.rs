@@ -1,9 +1,62 @@
 //! The folder on this computer that a cloud account is synced with, if there is one.
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+
+/// How Google calls the folder with the files of an account, in the languages of this app.
+const MY_DRIVE: [&str; 19] = [
+    "my drive",
+    "google drive",
+    "mijn drive",
+    "meine ablage",
+    "mon drive",
+    "mi unidad",
+    "il mio drive",
+    "o meu disco",
+    "meu drive",
+    "mój dysk",
+    "min enhet",
+    "мой диск",
+    "мій диск",
+    "drive saya",
+    "drive của tôi",
+    "マイドライブ",
+    "我的云端硬盘",
+    "मेरी ड्राइव",
+    "আমার ড্রাইভ",
+];
+
+/// The folders of Google Drive directly in these places: a copy in the folder of the user, or a disk that
+/// the program of Google makes. With several accounts the mail address can be behind the name.
+fn drive(places: &[PathBuf]) -> Vec<PathBuf> {
+    let known = |name: &str| {
+        let name = name.to_lowercase();
+        MY_DRIVE.iter().any(|m| name.strip_prefix(m).is_some_and(|rest| rest.is_empty() || rest.starts_with(" (")))
+    };
+    let entries = places.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten();
+    entries.filter(|e| known(&e.file_name().to_string_lossy())).map(|e| e.path()).collect()
+}
+
+/// The folder of an account of which the app cannot see the files, so that `fits` cannot tell. Only when there
+/// is no doubt: the mail address is in the path, or there is one folder and `alone` one account.
+pub fn only(folders: Vec<PathBuf>, user: Option<&str>, alone: bool) -> Option<PathBuf> {
+    let path = |f: &PathBuf| f.to_string_lossy().to_lowercase();
+    if let Some(user) = user.map(str::to_lowercase).filter(|u| u.contains('@')) {
+        let whole =
+            |f: &PathBuf| path(f).split(['/', '\\', '(', ')']).any(|p| p.strip_prefix("googledrive-").unwrap_or(p) == user);
+        if let Some(found) = folders.iter().find(|f| whole(f)) {
+            return Some(found.clone());
+        }
+    }
+    match folders.as_slice() {
+        [one] if alone && !path(one).contains('@') => Some(one.clone()),
+        _ => None,
+    }
+}
 
 /// Where the program of a service usually keeps its folder. Not of which account it is: see `best`.
-pub fn folders(service: &str, home: &Path) -> Vec<PathBuf> {
+/// `google`: the disks that the program of Google made.
+pub fn folders(service: &str, home: &Path, google: &[PathBuf]) -> Vec<PathBuf> {
     let set = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     let mut found: Vec<PathBuf> = match service {
         "dropbox" => {
@@ -20,6 +73,12 @@ pub fn folders(service: &str, home: &Path) -> Vec<PathBuf> {
             .filter_map(set)
             .chain([home.join("OneDrive")])
             .collect(),
+        "drive" => {
+            // On macOS there is a folder for each account here.
+            let mac = std::fs::read_dir(home.join("Library/CloudStorage")).into_iter().flatten().flatten();
+            let mac = mac.filter(|e| e.file_name().to_string_lossy().starts_with("GoogleDrive-")).map(|e| e.path());
+            drive(&google.iter().cloned().chain([home.to_path_buf()]).chain(mac).collect::<Vec<_>>())
+        }
         "box" => vec![home.join("Box"), home.join("Box Sync")],
         "yandex" => vec![home.join("Yandex.Disk"), home.join("YandexDisk")],
         "mega" => vec![home.join("MEGA"), home.join("MEGAsync")],
@@ -44,7 +103,7 @@ pub fn names(folder: &Path) -> HashSet<String> {
 
 /// Whether a folder with these names is that of the account `mine`, and not of one of the `others`.
 /// Not everything has to be on this computer, nor in the list: that has no empty folders.
-pub fn fits(folder: &HashSet<String>, mine: &HashSet<String>, others: &[HashSet<String>]) -> bool {
+pub fn fits(folder: &HashSet<String>, mine: &HashSet<String>, others: &[Arc<HashSet<String>>]) -> bool {
     let same = |account: &HashSet<String>| account.intersection(folder).count();
     let score = same(mine);
     score > 0 && score * 2 >= folder.len().min(mine.len()) && others.iter().all(|o| same(o) < score)
@@ -83,12 +142,39 @@ mod tests {
     #[test]
     fn finds_the_account_of_a_folder() {
         let folder = set(&["photos", "work", "desktop.ini"]);
-        assert!(fits(&folder, &set(&["photos", "work", "archive", "music"]), &[set(&["other"])]));
+        assert!(fits(&folder, &set(&["photos", "work", "archive", "music"]), &[set(&["other"]).into()]));
         assert!(!fits(&folder, &set(&["other"]), &[]));
         assert!(!fits(&folder, &set(&[]), &[]));
         // Too little in common, and two accounts that look the same.
         assert!(!fits(&set(&["photos", "a", "b", "c"]), &set(&["photos", "d", "e", "f"]), &[]));
-        assert!(!fits(&folder, &set(&["photos", "work"]), &[set(&["photos", "work"])]));
+        assert!(!fits(&folder, &set(&["photos", "work"]), &[set(&["photos", "work"]).into()]));
+    }
+
+    #[test]
+    fn finds_google_drive() {
+        let home = std::env::temp_dir().join(format!("disk-space-monitor-drive-{}", std::process::id()));
+        let disk = home.join("disk");
+        std::fs::create_dir_all(disk.join("Mijn Drive")).unwrap();
+        std::fs::create_dir_all(disk.join("Gedeelde drives")).unwrap();
+        std::fs::create_dir_all(home.join("My Drives")).unwrap();
+        assert_eq!(folders("drive", &home, std::slice::from_ref(&disk)), [disk.join("Mijn Drive")]);
+        std::fs::create_dir_all(home.join("My Drive (a@example.org)")).unwrap();
+        assert_eq!(folders("drive", &home, &[disk]).len(), 2);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn takes_only_a_certain_folder() {
+        let paths = |names: &[&str]| names.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let (plain, two) = (paths(&["G:/My Drive"]), paths(&["/h/My Drive (b@x.org)", "/h/My Drive (a@x.org)"]));
+        assert_eq!(only(plain.clone(), Some("a@x.org"), true), Some(plain[0].clone()));
+        assert_eq!(only(plain.clone(), Some("a@x.org"), false), None);
+        assert_eq!(only(two.clone(), Some("A@x.org"), false), Some(two[1].clone()));
+        assert_eq!(only(two.clone(), Some("c@x.org"), true), None);
+        assert_eq!(only(two[..1].to_vec(), Some("a@x.org"), true), None);
+        let mac = paths(&["/h/Library/CloudStorage/GoogleDrive-a@x.org/My Drive"]);
+        assert_eq!(only(mac.clone(), Some("a@x.org"), false), Some(mac[0].clone()));
+        assert_eq!(only(Vec::new(), None, true), None);
     }
 
     #[test]

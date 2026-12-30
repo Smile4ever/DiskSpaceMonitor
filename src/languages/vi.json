@@ -518,11 +518,18 @@
  "Open recycle bin": "Mở Thùng rác",
  "Already connected": "Đã kết nối",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Trình duyệt có thể vẫn đăng nhập bằng tài khoản đó. Hãy đăng xuất khỏi {0} ở đó trước, hoặc chọn tài khoản khác trên trang đăng nhập.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Nếu vẫn như vậy, hãy ngắt kết nối tài khoản trên trang Thêm tài khoản rồi kết nối lại. Ứng dụng cũng tự tiếp tục thử.",
+ "Check failed": "Kiểm tra thất bại",
+ "Check failed: {0}": "Kiểm tra thất bại: {0}",
+ "Last checked: {0}": "Kiểm tra lần cuối: {0}",
+ "The app keeps trying by itself.": "Ứng dụng tự tiếp tục thử.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} không còn chấp nhận quyền truy cập của ứng dụng này. Hãy ngắt kết nối tài khoản rồi kết nối lại.",
  "Checked": "Đã kiểm tra",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude thấy tên, kích thước và ngày tháng, những thông tin này được gửi đến Anthropic. Claude không thể mở tệp. Claude có thể đề xuất những gì nên xóa, nhưng chỉ bạn mới có thể cho thực hiện. Mỗi câu hỏi được tính vào mức sử dụng Claude của bạn.",
  "Propose what I can delete here": "Đề xuất những gì tôi có thể xóa ở đây",
  "Nothing happens until you agree.": "Không có gì xảy ra cho đến khi bạn đồng ý.",
  "Nothing was deleted.": "Chưa xóa gì cả.",
- "Proposal to delete": "Đề xuất xóa"
+ "Proposal to delete": "Đề xuất xóa",
+ "Also show the files": "Hiển thị cả các tệp",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Ứng dụng thấy tên, kích thước và ngày của các tệp, không thấy nội dung, và không thể thay đổi gì. Google cảnh báo rằng họ chưa kiểm tra ứng dụng này; hãy chọn Nâng cao để tiếp tục.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Để xem cả các tệp ở đây, hãy ngắt kết nối tài khoản này rồi kết nối lại, có đánh dấu chọn các tệp."
 }

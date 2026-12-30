@@ -518,11 +518,18 @@
  "Open recycle bin": "Abrir la papelera",
  "Already connected": "Ya conectado",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Puede que tu navegador siga con la sesión de esa cuenta. Cierra antes la sesión de {0}, o elige la otra cuenta en la página de inicio de sesión.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Si esto continúa, desconecta la cuenta en la página Añadir cuenta y vuelve a conectarla. La aplicación también sigue intentándolo sola.",
+ "Check failed": "Error al comprobar",
+ "Check failed: {0}": "Error al comprobar: {0}",
+ "Last checked: {0}": "Última comprobación: {0}",
+ "The app keeps trying by itself.": "La aplicación sigue intentándolo sola.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} ya no acepta el acceso de esta aplicación. Desconecta la cuenta y vuelve a conectarla.",
  "Checked": "Comprobado",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude ve nombres, tamaños y fechas, que van a Anthropic. No puede abrir archivos. Puede proponer qué eliminar, pero solo tú puedes hacer que se ejecute. Cada pregunta cuenta para tu uso de Claude.",
  "Propose what I can delete here": "Propón qué puedo eliminar aquí",
  "Nothing happens until you agree.": "No pasa nada hasta que aceptes.",
  "Nothing was deleted.": "No se ha eliminado nada.",
- "Proposal to delete": "Propuesta para eliminar"
+ "Proposal to delete": "Propuesta para eliminar",
+ "Also show the files": "Mostrar también los archivos",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "La aplicación ve los nombres, tamaños y fechas de tus archivos, no su contenido, y no puede cambiar nada. Google avisa de que no ha verificado esta aplicación; elige Configuración avanzada para continuar.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Para ver también los archivos aquí, desconecta esta cuenta y vuelve a conectarla con los archivos marcados."
 }

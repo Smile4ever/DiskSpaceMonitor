@@ -90,7 +90,10 @@
 
   /** Opens the conversation; with a name it asks about that file or folder right away. */
   function ask(name = null, below = [], about = place) {
-    if (about?.kind === 'device' || (about?.kind === 'cloud' && !about.lists)) about = disks.find((d) => d.kind === 'fixed');
+    if (about?.kind === 'device' || (about?.kind === 'cloud' && !about.lists)) {
+      about = disks.find((d) => d.kind === 'fixed');
+      below = [];
+    }
     topic = { place: about, below, question: name && `Why is "${name}" there, and can it go?` };
     chatting = true;
   }
@@ -190,15 +193,16 @@
         <span class="note">
           {size(p.free)} free
           {#if now === 'busy'}<span role="status">Checking</span>
+          {:else if p.error}<span class="state"><Icon name="alert" />Check failed</span>
           {:else if now === 'done'}<span class="state checked" role="status"><Icon name="check" />Checked</span>
           {:else if state !== 'ok'}<span class={['state', state]}><Icon name="alert" />{levels[state].text}</span>{/if}
         </span>
       {:else if now === 'busy'}
         <span class="note" role="status">Checking</span>
+      {:else if p.error}
+        <span class="note">{p.refused ? 'Needs attention' : 'Check failed'}</span>
       {:else if p.endless}
         <span class="note">No limit</span>
-      {:else if p.error}
-        <span class="note">Needs attention</span>
       {:else}
         <span class="note">{p.connected ? 'Checking' : 'Not connected'}</span>
       {/if}
@@ -266,10 +270,10 @@
         <Connect services={clouds} {changed} start={service} />
       {:else if page === 'place' && place}
         {#key place.key}
-          {#if place.kind === 'cloud' && (!place.connected || place.error)}
-            <Connect cloud={place} services={clouds} {changed} manage={() => ((service = place.service), (page = 'add'))} />
+          {#if place.kind === 'cloud' && (!place.connected || (place.error && !place.total && !place.endless))}
+            <Connect cloud={place} services={clouds} {changed} check={() => check(place)} checking={checking[place.key] === 'busy'} left={(id) => ((service = id), (page = 'add'))} />
           {:else}
-            <Place {place} settings={status.settings} {clean} {ask} bind:full target={target?.key === place.key ? target : null} {picked} {opened} />
+            <Place {place} check={() => check(place)} checking={checking[place.key] === 'busy'} settings={status.settings} {clean} {ask} bind:full target={target?.key === place.key ? target : null} {picked} {opened} />
           {/if}
         {/key}
       {/if}

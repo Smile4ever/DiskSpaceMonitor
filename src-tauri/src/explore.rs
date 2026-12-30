@@ -1,5 +1,6 @@
 //! The commands behind "What takes up space": lists, the map, and what you can do with files.
-use crate::clean::{account, cloud_files, find, guard, index, lock, synced_path, with_progress, Clean};
+use crate::clean::{account, cloud_files, find, guard, index, lock, synced_folder, synced_path, with_progress, Clean};
+use crate::cloud::Account;
 use crate::files::CloudFiles;
 use crate::index::{Event, Index};
 use crate::local;
@@ -15,6 +16,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -49,6 +51,8 @@ pub struct Explore {
 enum Source {
     Disk(PathBuf, Disk, Arc<Index>),
     Cloud(Arc<CloudFiles>),
+    /// An account that is synced with this folder on a disk, given as the names below the root.
+    Synced(PathBuf, Vec<String>, Arc<Index>),
     Saved(Arc<Folder>),
     #[cfg(windows)]
     Phone(Arc<crate::phones::Phone>),
@@ -60,8 +64,10 @@ impl Source {
             return Ok(Self::Saved(folder.clone()));
         }
         if let Some(account) = account(app, place)? {
-            let files = cloud_files(app, &account.remote)?;
-            return Ok(Self::Cloud(files));
+            if let Some(synced) = Self::synced(app, &account) {
+                return Ok(synced);
+            }
+            return cloud_files(app, &account.remote).map(Self::Cloud);
         }
         #[cfg(windows)]
         if place.starts_with(crate::phones::PREFIX) {
@@ -77,9 +83,30 @@ impl Source {
         Ok(Self::Disk(root, disk, index))
     }
 
+    /// Dropbox or Google Drive on this computer goes before its list: that follows every change at once. Not when a part of
+    /// the account is not synced, or left out by the filter, because then it would not show everything.
+    fn synced(app: &AppHandle, account: &Account) -> Option<Self> {
+        if !["dropbox", "drive"].contains(&account.service.id) {
+            return None;
+        }
+        let (place, below) = place_of(app, &synced_folder(app, account)?)?;
+        let (root, _) = find(app, &place).ok().filter(|(_, d)| d.kind == Kind::Fixed)?;
+        let index = index(app, root.clone(), true);
+        // Without permission to see the files there is no list to compare with, or to show instead.
+        if !account.lists {
+            return Some(Self::Synced(root, below, index));
+        }
+        let all = cloud_files(app, &account.remote).ok()?.known()?.sum;
+        let here = index.ready(|tree| tree.at(&below).map(|f| f.as_in_cloud().sum()))??;
+        // The list can be an hour old, so it does not have to be exact.
+        let most = |here: u64, all: u64| here >= all - all / 100;
+        let complete = most(here.files.into(), all.files.into()) && most(here.logical, all.logical);
+        complete.then_some(Self::Synced(root, below, index))
+    }
+
     fn progress(&self) -> Arc<Progress> {
         match self {
-            Self::Disk(_, _, index) => index.progress(),
+            Self::Synced(_, _, index) | Self::Disk(_, _, index) => index.progress(),
             Self::Cloud(files) => files.progress(),
             Self::Saved(_) => Arc::default(),
             #[cfg(windows)]
@@ -91,6 +118,10 @@ impl Source {
         match self {
             Self::Disk(_, _, index) => index.with(fresh, progress, work),
             Self::Cloud(files) => files.with(fresh, progress, |_, tree| work(tree)),
+            Self::Synced(_, folder, index) => index
+                .with(fresh, progress, |tree| tree.at(folder).map(Folder::as_in_cloud))?
+                .map(|tree| work(&tree))
+                .ok_or_else(|| GONE.into()),
             Self::Saved(folder) => Ok(work(folder)),
             #[cfg(windows)]
             Self::Phone(phone) => phone.tree(fresh, progress).map(|tree| work(&tree)),
@@ -112,7 +143,7 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + 
 fn path(app: &AppHandle, place: &str, below: &[String]) -> Result<PathBuf, String> {
     let found = match Source::of(app, place)? {
         Source::Disk(root, ..) => local::inside(&root, below),
-        Source::Cloud(..) => synced_path(app, place, below),
+        Source::Cloud(..) | Source::Synced(..) => synced_path(app, place, below),
         Source::Saved(_) => None,
         #[cfg(windows)]
         Source::Phone(_) => None,
@@ -126,7 +157,7 @@ pub async fn browse(app: AppHandle, disk: String, below: Vec<String>, fresh: boo
         let source = Source::of(&app, &disk)?;
         let progress = Arc::new(Progress::default());
         // A disk that is followed is read to the end, for the next time.
-        if !matches!(&source, Source::Disk(_, d, _) if d.kind == Kind::Fixed) {
+        if !matches!(&source, Source::Synced(..)) && !matches!(&source, Source::Disk(_, d, _) if d.kind == Kind::Fixed) {
             *lock(&app.state::<Clean>().browsing) = progress.clone();
         }
         // Maybe the window was closed during a pause.
@@ -908,13 +939,25 @@ fn topmost(mut items: Vec<Vec<String>>) -> Vec<Vec<String>> {
 pub async fn remove(app: AppHandle, disk: String, items: Vec<Vec<String>>, forever: bool) -> Result<Outcome, String> {
     blocking(move || {
         let items = topmost(items);
-        if let Source::Cloud(files) = Source::of(&app, &disk)? {
+        if let Some(account) = account(&app, &disk)? {
+            let (files, source) = (cloud_files(&app, &account.remote)?, Source::of(&app, &disk)?);
             let mut outcome = Outcome::default();
             for item in &items {
                 match files.delete(&format!("/{}", item.join("/"))) {
                     Ok(()) => outcome.done += 1,
                     Err(e) => outcome.failed.push((item.last().cloned().unwrap_or_default(), e)),
                 }
+            }
+            if let Source::Synced(root, folder, index) = source {
+                // Dropbox deletes it here too, a moment later.
+                let items: Vec<_> = items.iter().map(|item| [folder.as_slice(), item].concat()).collect();
+                let failed = outcome.failed.len();
+                let start = Instant::now();
+                let left = || items.iter().filter(|item| local::inside(&root, item).is_some()).count();
+                while left() > failed && start.elapsed() < Duration::from_secs(10) {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+                changed(&root, &index, &items)?;
             }
             crate::check_clouds(&app, None);
             return Ok(outcome);

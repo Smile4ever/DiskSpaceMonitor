@@ -518,11 +518,18 @@
  "Open recycle bin": "Öppna papperskorgen",
  "Already connected": "Redan anslutet",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Webbläsaren kan fortfarande vara inloggad med det kontot. Logga först ut från {0} där, eller välj det andra kontot på inloggningssidan.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Om detta kvarstår, koppla från kontot på sidan Lägg till konto och anslut det igen. Appen fortsätter också att försöka själv.",
+ "Check failed": "Kontrollen misslyckades",
+ "Check failed: {0}": "Kontrollen misslyckades: {0}",
+ "Last checked: {0}": "Senast kontrollerat: {0}",
+ "The app keeps trying by itself.": "Appen fortsätter att försöka själv.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} godtar inte längre appens åtkomst. Koppla från kontot och anslut det igen.",
  "Checked": "Kontrollerat",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude ser namn, storlekar och datum, som skickas till Anthropic. Det kan inte öppna filer. Det kan föreslå vad som kan tas bort, men bara du kan låta det ske. Varje fråga räknas mot din Claude-användning.",
  "Propose what I can delete here": "Föreslå vad jag kan ta bort här",
  "Nothing happens until you agree.": "Inget händer förrän du godkänner.",
  "Nothing was deleted.": "Inget har tagits bort.",
- "Proposal to delete": "Förslag på borttagning"
+ "Proposal to delete": "Förslag på borttagning",
+ "Also show the files": "Visa även filerna",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Appen ser namn, storlek och datum för dina filer, inte innehållet, och kan inte ändra något. Google varnar för att de inte har granskat appen; välj Avancerat där för att fortsätta.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Om du vill se filerna här också kopplar du från kontot och ansluter det igen med filerna ikryssade."
 }

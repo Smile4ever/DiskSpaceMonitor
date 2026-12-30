@@ -518,11 +518,18 @@
  "Open recycle bin": "Papierkorb öffnen",
  "Already connected": "Bereits verbunden",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Ihr Browser ist vielleicht noch mit diesem Konto angemeldet. Melden Sie sich dort zuerst bei {0} ab oder wählen Sie auf der Anmeldeseite das andere Konto.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Bleibt das so, trennen Sie das Konto auf der Seite „Konto hinzufügen“ und verbinden Sie es erneut. Die App versucht es auch selbst weiter.",
+ "Check failed": "Prüfung fehlgeschlagen",
+ "Check failed: {0}": "Prüfung fehlgeschlagen: {0}",
+ "Last checked: {0}": "Zuletzt geprüft: {0}",
+ "The app keeps trying by itself.": "Die App versucht es selbst weiter.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} akzeptiert den Zugriff dieser App nicht mehr. Trennen Sie das Konto und verbinden Sie es erneut.",
  "Checked": "Geprüft",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude sieht Namen, Größen und Daten; diese gehen an Anthropic. Es kann keine Dateien öffnen. Es kann vorschlagen, was gelöscht werden kann, aber nur Sie können das ausführen lassen. Jede Frage zählt zu Ihrer Claude-Nutzung.",
  "Propose what I can delete here": "Schlag vor, was ich hier löschen kann",
  "Nothing happens until you agree.": "Es geschieht nichts, bis Sie zustimmen.",
  "Nothing was deleted.": "Es wurde nichts gelöscht.",
- "Proposal to delete": "Löschvorschlag"
+ "Proposal to delete": "Löschvorschlag",
+ "Also show the files": "Auch die Dateien anzeigen",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Die App sieht Namen, Größe und Datum Ihrer Dateien, nicht deren Inhalt, und kann nichts ändern. Google warnt, dass es diese App nicht geprüft hat; wählen Sie dort „Erweitert“, um fortzufahren.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Um hier auch die Dateien zu sehen, trennen Sie dieses Konto und verbinden Sie es erneut, mit dem Häkchen bei den Dateien."
 }

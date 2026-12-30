@@ -118,6 +118,15 @@ pub fn index(app: &AppHandle, root: PathBuf, follow: bool) -> Arc<Index> {
         .clone()
 }
 
+/// Makes the trees that nobody looks at small.
+pub fn rest(app: &AppHandle) {
+    // Not under the lock, because packing takes a moment.
+    let indexes: Vec<Arc<Index>> = lock(&app.state::<Clean>().indexes).values().cloned().collect();
+    indexes.iter().for_each(|index| index.rest());
+    let clouds: Vec<Arc<CloudFiles>> = lock(&app.state::<Clean>().clouds).values().cloned().collect();
+    clouds.iter().for_each(|files| files.rest());
+}
+
 /// After the filter changed: what was read before does not count any more.
 pub fn forget_disks(app: &AppHandle) {
     for (_, index) in lock(&app.state::<Clean>().indexes).drain() {
@@ -238,15 +247,23 @@ pub fn reveal_folder(app: AppHandle, disk: String, below: Vec<String>) -> Result
 
 /// Where an item of a cloud account is on this computer, when it is synced.
 pub fn synced_path(app: &AppHandle, disk: &str, below: &[String]) -> Option<PathBuf> {
-    let account = account(app, disk).ok()??;
-    let top = |remote: &str| cloud_files(app, remote).ok()?.known_top();
-    let mine = top(&account.remote)?;
+    local::inside(&synced_folder(app, &account(app, disk).ok()??)?, below)
+}
+
+/// The folder on this computer that an account is synced with.
+pub fn synced_folder(app: &AppHandle, account: &cloud::Account) -> Option<PathBuf> {
     let accounts = cloud::accounts(&own_folder(app).ok()?);
-    let others = accounts.iter().filter(|a| a.service.id == account.service.id && a.remote != account.remote);
-    let others: Vec<_> = others.filter_map(|a| top(&a.remote)).collect();
-    let folders = local::folders(account.service.id, &app.path().home_dir().ok()?);
-    let folder = folders.into_iter().find(|f| local::fits(&local::names(f), &mine, &others))?;
-    local::inside(&folder, below)
+    let others: Vec<_> = accounts.iter().filter(|a| a.service.id == account.service.id && a.remote != account.remote).collect();
+    let google = crate::all_disks(app).into_iter().filter(|d| d.kind == Kind::Fixed && d.label.contains("Google"));
+    let google: Vec<_> = google.filter_map(|d| find(app, &d.id).ok()).map(|(root, _)| root).collect();
+    let folders = local::folders(account.service.id, &app.path().home_dir().ok()?, &google);
+    if !account.lists {
+        return local::only(folders, account.user.as_deref(), others.is_empty());
+    }
+    let top = |remote: &str| Some(cloud_files(app, remote).ok()?.known()?.top);
+    let mine = top(&account.remote)?;
+    let others: Vec<_> = others.iter().filter_map(|a| top(&a.remote)).collect();
+    folders.into_iter().find(|f| local::fits(&local::names(f), &mine, &others))
 }
 
 #[tauri::command(async)]

@@ -518,11 +518,18 @@
  "Open recycle bin": "Abrir a reciclagem",
  "Already connected": "Já ligado",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "O seu navegador pode ainda ter a sessão dessa conta iniciada. Termine primeiro a sessão em {0}, ou escolha a outra conta na página de início de sessão.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Se isto continuar, desligue a conta na página Adicionar conta e volte a ligá-la. A aplicação também continua a tentar sozinha.",
+ "Check failed": "A verificação falhou",
+ "Check failed: {0}": "A verificação falhou: {0}",
+ "Last checked: {0}": "Última verificação: {0}",
+ "The app keeps trying by itself.": "A aplicação continua a tentar sozinha.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} já não aceita o acesso desta aplicação. Desligue a conta e volte a ligá-la.",
  "Checked": "Verificado",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "O Claude vê nomes, tamanhos e datas, que vão para a Anthropic. Não pode abrir ficheiros. Pode propor o que eliminar, mas só o utilizador pode mandar fazê-lo. Cada pergunta conta para a sua utilização do Claude.",
  "Propose what I can delete here": "Propõe o que posso eliminar aqui",
  "Nothing happens until you agree.": "Nada acontece até concordar.",
  "Nothing was deleted.": "Nada foi eliminado.",
- "Proposal to delete": "Proposta de eliminação"
+ "Proposal to delete": "Proposta de eliminação",
+ "Also show the files": "Mostrar também os ficheiros",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "A aplicação vê os nomes, tamanhos e datas dos seus ficheiros, não o conteúdo, e não pode alterar nada. A Google avisa que não verificou esta aplicação; escolha Avançadas para continuar.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Para ver também os ficheiros aqui, desligue esta conta e volte a ligá-la com os ficheiros assinalados."
 }

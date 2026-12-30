@@ -518,11 +518,18 @@
  "Open recycle bin": "Ouvrir la corbeille",
  "Already connected": "Déjà connecté",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Votre navigateur est peut-être encore connecté à ce compte. Déconnectez-vous d'abord de {0}, ou choisissez l'autre compte sur la page de connexion.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Si cela persiste, déconnectez le compte sur la page « Ajouter un compte » et reconnectez-le. L'application continue aussi d'essayer d'elle-même.",
+ "Check failed": "Échec de la vérification",
+ "Check failed: {0}": "Échec de la vérification : {0}",
+ "Last checked: {0}": "Dernière vérification : {0}",
+ "The app keeps trying by itself.": "L'application continue d'essayer d'elle-même.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} n'accepte plus l'accès de cette application. Déconnectez le compte et reconnectez-le.",
  "Checked": "Vérifié",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude voit les noms, tailles et dates, qui sont envoyés à Anthropic. Il ne peut pas ouvrir de fichiers. Il peut proposer quoi supprimer, mais vous seul pouvez le faire exécuter. Chaque question compte dans votre utilisation de Claude.",
  "Propose what I can delete here": "Propose ce que je peux supprimer ici",
  "Nothing happens until you agree.": "Rien ne se passe sans votre accord.",
  "Nothing was deleted.": "Rien n'a été supprimé.",
- "Proposal to delete": "Proposition de suppression"
+ "Proposal to delete": "Proposition de suppression",
+ "Also show the files": "Afficher aussi les fichiers",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "L’application voit le nom, la taille et la date de vos fichiers, pas leur contenu, et ne peut rien modifier. Google avertit qu’il n’a pas vérifié cette application ; choisissez Paramètres avancés pour continuer.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Pour voir aussi les fichiers ici, déconnectez ce compte et reconnectez-le en cochant les fichiers."
 }

@@ -2,6 +2,13 @@
 
 What changed in each version of Disk Space Monitor. The newest version is at the top.
 
+## 1.0.1 (2026-12-30)
+
+- Uses much less memory in the system tray: the list of files of a disk is packed after five minutes without use.
+- Shows the files in Google Drive too, if you allow that when you connect the account.
+- Shows Dropbox and Google Drive from their folder on this computer when everything is there, so that changes appear at once. For Google Drive that needs no extra permission.
+- When a cloud account cannot be checked for a moment, the app keeps showing what it knows, with a button to check again. It only advises to connect again when the service refuses the access.
+
 ## 1.0.0 (2026-12-28)
 
 The first version.

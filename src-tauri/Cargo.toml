@@ -1,6 +1,6 @@
 [package]
 name = "disk-space-monitor"
-version = "1.0.0"
+version = "1.0.1"
 description = "Watches free disk space from the system tray and warns in time"
 authors = ["Geoffrey De Belie"]
 license = "GPL-3.0-or-later"
@@ -29,6 +29,8 @@ tauri-plugin-clipboard-manager = "2"
 # To choose a folder, and where a list is saved.
 tauri-plugin-dialog = "2"
 regex = "1"
+# To keep the list of files of a disk small while nobody looks at it.
+zstd = { version = "0.14", default-features = false }
 # To find files with the same content.
 sha2 = "0.11"
 # For the icons that the system has for files.

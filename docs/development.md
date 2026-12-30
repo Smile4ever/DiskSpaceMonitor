@@ -29,6 +29,8 @@ The packages include [rclone](https://rclone.org), as `disk-space-monitor-rclone
 
 For a simple sign-in, set `DSM_GOOGLE_ID` and `DSM_GOOGLE_SECRET` while building. They come from an OAuth client of the type "Desktop app" in a Google Cloud project with the Drive API on, only the scope `drive.file`, and the publishing status "In production". Without them, users have to make a key themselves.
 
+Who ticks "Also show the files" is asked for `drive.metadata.readonly` instead. That is a restricted scope: as long as Google has not verified the app for it, it shows a warning, and at most 100 users can allow it.
+
 Google does not regard the secret of a desktop app as confidential, as anybody can read it in the app. Still keep it out of git: another app could pretend to be this one.
 
 ## Tests and checks

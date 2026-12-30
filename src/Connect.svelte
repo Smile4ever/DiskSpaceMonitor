@@ -3,7 +3,7 @@
   import { tm } from './i18n.js';
 
   // With `cloud`: that service, or an account that has a problem. Without: choose a service first.
-  let { cloud = null, services, changed, start = 'dropbox', manage } = $props();
+  let { cloud = null, services, changed, start = 'dropbox', check, checking = false, left } = $props();
 
   const names = $derived([...new Map(services.map((s) => [s.service, s])).values()]);
   // svelte-ignore state_referenced_locally
@@ -18,6 +18,9 @@
   let mail = $state('');
   let password = $state('');
   let code = $state('');
+  let files = $state(false);
+  // With the key of this app Google only gives the free space, unless the user wants more.
+  const google = $derived(service.service === 'drive' && !service.own_key);
   // Storage without an account of its own in the browser: [the name for the app, the text, the kind of field, whether it is needed, an example].
   const fields = {
     webdav: [['url', 'Address', 'url', true, 'https://'], ['user', 'User name', 'text'], ['pass', 'Password', 'password'], ['inside', 'Folder', 'text', false, 'If you only want one']],
@@ -32,7 +35,7 @@
   // The only one without a sign-in in the browser.
   const mega = $derived(service.service === 'mega');
   const rights = $derived(
-    service.service === 'dropbox' ? 'Dropbox has no smaller permission than full access; this app asks for the free space, your mail address and, when you want to clean up, the list of files. It only deletes what you tick.' : service.service === 'drive' && !service.own_key ? 'The app only sees how much room is left and your mail address. It cannot see your files.' : ['box', 'pcloud', 'yandex', 'mega'].includes(service.service) ? `${service.name} has no permission for reading only, so you also allow changes. This app only reads the free space, your mail address and the list of files.` : 'The app asks for permission to read, not to change anything.'
+    service.service === 'dropbox' ? 'Dropbox has no smaller permission than full access; this app asks for the free space, your mail address and, when you want to clean up, the list of files. It only deletes what you tick.' : google && files ? 'The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.' : google ? 'The app only sees how much room is left and your mail address. It cannot see your files.' : ['box', 'pcloud', 'yandex', 'mega'].includes(service.service) ? `${service.name} has no permission for reading only, so you also allow changes. This app only reads the free space, your mail address and the list of files.` : 'The app asks for permission to read, not to change anything.'
   );
 
   const help = (page) => invoke('open_help', { page }).catch((e) => (error = tm(e)));
@@ -49,6 +52,23 @@
     }
   }
 
+  /** From the page of an account with a problem: on to the page to connect it again. */
+  async function leave() {
+    // This page is gone as soon as the account is.
+    const [{ remote, service: id }, next, refresh] = [cloud, left, changed];
+    error = '';
+    busy = true;
+    try {
+      await invoke('disconnect_cloud', { id: remote });
+      next(id);
+      await refresh();
+    } catch (e) {
+      error = tm(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   function connect(event) {
     event.preventDefault();
     if (storage) {
@@ -56,7 +76,7 @@
       const own = storage.map(([key]) => key);
       return run('connect_storage', { id: service.service, inside, values: Object.entries(others).filter(([key]) => own.includes(key)) });
     }
-    run('connect_cloud', { id: service.service, key: service.own_key ? [clientId, secret] : null, login: mega ? [mail, password, code] : null });
+    run('connect_cloud', { id: service.service, key: service.own_key ? [clientId, secret] : null, login: mega ? [mail, password, code] : null, files: google && files });
     password = code = '';
   }
 </script>
@@ -67,9 +87,23 @@
       <h1>{cloud.name} cannot be checked</h1>
       {#if cloud.account}<div class="muted">{cloud.account}</div>{/if}
     </div>
-    <p class="error">{tm(cloud.error)}</p>
-    <p>If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.</p>
-    <div><button class="button" onclick={manage}>Add account</button></div>
+    {#if cloud.refused}
+      <p>{service.name} no longer accepts the access of this app. Disconnect the account and connect it again.</p>
+      <p class="muted">{tm(cloud.error)}</p>
+    {:else}
+      <p>{tm(cloud.error)}</p>
+      <p class="muted">The app keeps trying by itself.</p>
+    {/if}
+    <div class="row">
+      {#if leaving}
+        <span>Stop checking this account?</span>
+        <button class="button" disabled={busy} onclick={() => (leaving = null)}>No</button>
+        <button class="button" disabled={busy} onclick={leave}>Yes, disconnect</button>
+      {:else}
+        <button class={['button', !cloud.refused && 'primary']} disabled={checking} onclick={check}>{checking ? 'Checking' : 'Check now'}</button>
+        <button class={['button', cloud.refused && 'primary']} disabled={checking} onclick={() => (leaving = cloud.remote)}>Disconnect</button>
+      {/if}
+    </div>
   {:else}
     {#if cloud}
       <h1>Keep an eye on {service.name}</h1>
@@ -116,6 +150,9 @@
         <label>Password<input type="password" autocomplete="off" required disabled={busy} bind:value={password} /></label>
         <label>Two-step code, if you use one<input type="text" inputmode="numeric" autocomplete="off" disabled={busy} bind:value={code} /></label>
       {/if}
+      {#if google}
+        <label class="tick"><input type="checkbox" disabled={busy} bind:checked={files} />Also show the files</label>
+      {/if}
       <div class="row">
         {#if busy}
           <span role="status">{mega || storage ? 'Signing in.' : 'Finish signing in in your browser.'}</span>
@@ -143,6 +180,8 @@
   .wide .row { grid-column: 1 / -1; }
   label { display: grid; gap: 4px; }
   input { width: 100%; min-width: 0; }
+  .tick { display: flex; align-items: center; gap: 8px; }
+  .tick input { width: auto; }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; }
   .choices [aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
   .note { display: grid; gap: 6px; padding: 10px 14px; background: var(--side); border-radius: 6px; }

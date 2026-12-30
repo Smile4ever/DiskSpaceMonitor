@@ -518,11 +518,18 @@
  "Open recycle bin": "Відкрити кошик",
  "Already connected": "Уже підключено",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Можливо, у браузері ще виконано вхід у цей обліковий запис. Спершу вийдіть там із {0} або виберіть інший обліковий запис на сторінці входу.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Якщо це не минає, відключіть обліковий запис на сторінці «Додати обліковий запис» і підключіть його знову. Програма також продовжує пробувати сама.",
+ "Check failed": "Перевірка не вдалася",
+ "Check failed: {0}": "Перевірка не вдалася: {0}",
+ "Last checked: {0}": "Остання перевірка: {0}",
+ "The app keeps trying by itself.": "Програма продовжує пробувати сама.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} більше не приймає доступ цієї програми. Відключіть обліковий запис і підключіть його знову.",
  "Checked": "Перевірено",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude бачить назви, розміри й дати, які надсилаються до Anthropic. Він не може відкривати файли. Він може запропонувати, що видалити, але виконати це можете лише ви. Кожне запитання враховується у вашому використанні Claude.",
  "Propose what I can delete here": "Запропонуй, що тут можна видалити",
  "Nothing happens until you agree.": "Нічого не станеться без вашої згоди.",
  "Nothing was deleted.": "Нічого не видалено.",
- "Proposal to delete": "Пропозиція видалити"
+ "Proposal to delete": "Пропозиція видалити",
+ "Also show the files": "Показувати й файли",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Програма бачить назви, розміри й дати файлів, але не їхній вміст, і нічого не може змінити. Google попередить, що не перевіряв цю програму; щоб продовжити, виберіть «Додатково».",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Щоб бачити тут і файли, від’єднайте цей обліковий запис і під’єднайте його знову, позначивши файли."
 }

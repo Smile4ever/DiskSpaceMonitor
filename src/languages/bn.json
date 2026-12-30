@@ -518,11 +518,18 @@
  "Open recycle bin": "রিসাইকেল বিন খুলুন",
  "Already connected": "ইতিমধ্যে সংযুক্ত",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "আপনার ব্রাউজার হয়তো এখনও ওই অ্যাকাউন্টে সাইন ইন করা। আগে সেখানে {0} থেকে সাইন আউট করুন, বা সাইন-ইন পাতায় অন্য অ্যাকাউন্টটি বেছে নিন।",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "এমনটা চলতে থাকলে \"অ্যাকাউন্ট যোগ করুন\" পাতায় অ্যাকাউন্টটি বিচ্ছিন্ন করে আবার সংযুক্ত করুন। অ্যাপও নিজে থেকে চেষ্টা চালিয়ে যায়।",
+ "Check failed": "পরীক্ষা ব্যর্থ হয়েছে",
+ "Check failed: {0}": "পরীক্ষা ব্যর্থ হয়েছে: {0}",
+ "Last checked: {0}": "সর্বশেষ পরীক্ষা: {0}",
+ "The app keeps trying by itself.": "অ্যাপ নিজে থেকে চেষ্টা চালিয়ে যায়।",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} আর এই অ্যাপের অ্যাক্সেস গ্রহণ করছে না। অ্যাকাউন্টটি বিচ্ছিন্ন করে আবার সংযুক্ত করুন।",
  "Checked": "পরীক্ষা হয়েছে",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude নাম, আকার ও তারিখ দেখে, যা Anthropic-এর কাছে যায়। এটি ফাইল খুলতে পারে না। কী মোছা যায় তা প্রস্তাব করতে পারে, কিন্তু শুধু আপনিই তা করাতে পারেন। প্রতিটি প্রশ্ন আপনার Claude ব্যবহারে গণনা হয়।",
  "Propose what I can delete here": "এখানে কী মুছতে পারি তা প্রস্তাব করুন",
  "Nothing happens until you agree.": "আপনি সম্মত না হওয়া পর্যন্ত কিছুই হয় না।",
  "Nothing was deleted.": "কিছুই মোছা হয়নি।",
- "Proposal to delete": "মোছার প্রস্তাব"
+ "Proposal to delete": "মোছার প্রস্তাব",
+ "Also show the files": "ফাইলগুলোও দেখান",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "অ্যাপটি আপনার ফাইলের নাম, আকার ও তারিখ দেখে, ভেতরের বিষয়বস্তু নয়, এবং কিছু পরিবর্তন করতে পারে না। Google সতর্ক করে যে তারা এই অ্যাপটি যাচাই করেনি; এগিয়ে যেতে সেখানে Advanced বেছে নিন।",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "এখানে ফাইলগুলোও দেখতে এই অ্যাকাউন্টটি বিচ্ছিন্ন করুন এবং ফাইলে টিক দিয়ে আবার সংযুক্ত করুন।"
 }

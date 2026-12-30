@@ -7,6 +7,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -15,6 +16,12 @@ const MB: u64 = 1024 * 1024;
 /// Smaller files and folders are no suggestion to clean up.
 pub const SMALLEST: u64 = 100 * MB;
 const MOST: usize = 350;
+/// A packed folder has every kind of value apart: that packs twice as small.
+const COLUMNS: usize = 7;
+/// Of zstd: higher is hardly smaller, and much slower.
+const LEVEL: i32 = 3;
+/// After every name. This byte is never in a text.
+const END: u8 = 0xFF;
 pub const GB: f64 = 1024.0 * 1024.0 * 1024.0;
 /// Attributes of Windows: the file is only online, and opening it would download it.
 pub const ONLINE: u32 = 0x1000 | 0x4_0000 | 0x40_0000;
@@ -150,6 +157,48 @@ impl File {
         let size = if self.attributes & ELSEWHERE == 0 { self.size } else { 0 };
         Sum { size, logical: self.logical, files: 0, folders: 0, changed: self.changed, attributes: self.attributes }
     }
+}
+
+/// Of the file before this one: mostly the next is not far from it.
+#[derive(Default)]
+struct Before {
+    id: u64,
+    changed: u64,
+}
+
+/// A small number in few bytes.
+fn put(out: &mut impl Write, mut value: u64) -> io::Result<()> {
+    while value > 127 {
+        out.write_all(&[value as u8 | 128])?;
+        value >>= 7;
+    }
+    out.write_all(&[value as u8])
+}
+
+fn get(from: &mut impl BufRead) -> io::Result<u64> {
+    let mut value = 0;
+    for shift in (0..64).step_by(7) {
+        let mut byte = [0];
+        from.read_exact(&mut byte)?;
+        value |= u64::from(byte[0] & 127) << shift;
+        if byte[0] < 128 {
+            return Ok(value);
+        }
+    }
+    Err(io::ErrorKind::InvalidData.into())
+}
+
+/// A difference, also below zero, as a small number.
+fn fold(difference: u64) -> u64 {
+    difference << 1 ^ ((difference as i64) >> 63) as u64
+}
+fn unfold(value: u64) -> u64 {
+    value >> 1 ^ (value & 1).wrapping_neg()
+}
+
+/// The room that a file of this length usually takes.
+fn blocks(length: u64) -> u64 {
+    length.wrapping_add(4095) & !4095
 }
 
 /// Something in a folder, as the system tells it.
@@ -395,6 +444,8 @@ impl Folder {
 
     /// Of what is directly in it; the folders must have been added up already.
     fn add_up(&mut self) {
+        // Reading reserves more than it needs, which adds up with this many folders.
+        self.folders.shrink_to_fit();
         let mut sum = Sum { attributes: self.attributes, ..Sum::default() };
         for f in self.files.iter().map(File::sum) {
             sum.size += f.size;
@@ -574,6 +625,99 @@ impl Folder {
         entries.sort_by_key(|e| std::cmp::Reverse(e.size));
         entries.truncate(MOST);
         entries
+    }
+
+    /// Everything in a few percent of the room, for as long as nobody looks at it. Gives back exactly the same.
+    pub fn pack(&self) -> io::Result<Vec<Vec<u8>>> {
+        let column = |_| Ok(io::BufWriter::new(zstd::Encoder::new(Vec::new(), LEVEL)?));
+        let mut out = (0..COLUMNS).map(column).collect::<io::Result<Vec<_>>>()?;
+        self.write(&mut out, &mut Before::default())?;
+        let finish = |column: io::BufWriter<zstd::Encoder<Vec<u8>>>| {
+            let mut packed = column.into_inner().map_err(io::IntoInnerError::into_error)?.finish()?;
+            packed.shrink_to_fit();
+            Ok(packed)
+        };
+        out.into_iter().map(finish).collect()
+    }
+
+    fn write(&self, out: &mut [impl Write], before: &mut Before) -> io::Result<()> {
+        let [names, folders, ids, lengths, sizes, times, attributes] = out else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        names.write_all(self.name.as_bytes())?;
+        names.write_all(&[END])?;
+        for value in [self.files.len() as u64, self.folders.len() as u64, self.attributes.into()] {
+            put(folders, value)?;
+        }
+        let mut start = 0;
+        for f in &self.files {
+            names.write_all(&self.names.as_bytes()[start..f.end as usize])?;
+            names.write_all(&[END])?;
+            start = f.end as usize;
+            put(ids, fold(f.id.wrapping_sub(before.id)))?;
+            put(lengths, f.logical)?;
+            put(sizes, fold(f.size.wrapping_sub(blocks(f.logical))))?;
+            put(times, fold(u64::from(f.changed).wrapping_sub(before.changed)))?;
+            put(attributes, f.attributes.into())?;
+            *before = Before { id: f.id, changed: f.changed.into() };
+        }
+        self.folders.iter().try_for_each(|f| f.write(out, before))
+    }
+
+    pub fn unpack(packed: &[Vec<u8>]) -> io::Result<Self> {
+        let mut from = Vec::new();
+        for column in packed {
+            from.push(io::BufReader::new(zstd::Decoder::new(column.as_slice())?));
+        }
+        Self::take(&mut from, &mut Before::default())
+    }
+
+    fn take(from: &mut [impl BufRead], before: &mut Before) -> io::Result<Self> {
+        let [names, folders, ids, lengths, sizes, times, attributes] = from else {
+            return Err(io::ErrorKind::InvalidData.into());
+        };
+        let text = |bytes| String::from_utf8(bytes).map_err(io::Error::other);
+        let mut name = Vec::new();
+        names.read_until(END, &mut name)?;
+        name.pop();
+        let (files, below, own) = (get(folders)? as usize, get(folders)? as usize, get(folders)? as u32);
+        // With the room known ahead, nothing is reserved for more.
+        let mut folder = Self { name: text(name)?.into(), attributes: own, files: Vec::with_capacity(files), ..Self::default() };
+        let mut all = Vec::new();
+        for _ in 0..files {
+            names.read_until(END, &mut all)?;
+            all.pop();
+            let id = before.id.wrapping_add(unfold(get(ids)?));
+            let logical = get(lengths)?;
+            let size = blocks(logical).wrapping_add(unfold(get(sizes)?));
+            let changed = before.changed.wrapping_add(unfold(get(times)?));
+            *before = Before { id, changed };
+            let (end, attributes) = (all.len() as u32, get(attributes)? as u32);
+            folder.files.push(File { id, end, attributes, changed: changed as u32, size, logical });
+        }
+        all.shrink_to_fit();
+        folder.names = text(all)?;
+        folder.folders.reserve_exact(below);
+        for _ in 0..below {
+            folder.folders.push(Self::take(from, before)?);
+        }
+        folder.add_up();
+        Ok(folder)
+    }
+
+    /// The folder that an account is synced with, as the account itself would list it: with the length of
+    /// every file, also when it is only online, and without what the program of the service keeps there.
+    pub fn as_in_cloud(&self) -> Self {
+        fn copy(folder: &Folder) -> Folder {
+            let files = folder.files.iter().map(|f| File { id: 0, attributes: 0, size: f.logical, ..*f }).collect();
+            let own = [".dropbox.cache", ".tmp.drivedownload", ".tmp.driveupload"];
+            let below = folder.folders.iter().filter(|f| !own.contains(&&*f.name)).map(copy).collect();
+            let mut new =
+                Folder { name: folder.name.clone(), names: folder.names.clone(), files, folders: below, ..Folder::default() };
+            new.add_up();
+            new
+        }
+        copy(self)
     }
 
     /// Reads only the changed folders again.
@@ -839,6 +983,7 @@ mod tests {
         let inside = tree.browse(&["a".into(), "b".into()]).unwrap();
         assert_eq!((inside.items.len(), inside.items[0].name.as_str()), (1, "big.bin"));
         assert_eq!(inside.items[0].logical, big.len() as f64 / GB);
+        assert_eq!(format!("{:?}", Folder::unpack(&tree.pack().unwrap()).unwrap()), format!("{tree:?}"));
         // The kinds, and a walk along everything, add up to the same.
         let types = tree.types();
         assert_eq!((types.len(), types["bin"].files, types["bin"].size), (1, 2, tree.sum().size));
@@ -866,6 +1011,32 @@ mod tests {
         let (now, new) = (tree.sum(), read_disk(&dir, &everything, &progress).sum());
         assert_eq!((now.logical, now.files, now.folders), (new.logical, new.files, new.folders));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn packs_any_number() {
+        let mut tree = Folder::default();
+        for (i, n) in [0, 1, 127, 128, 4096, u64::MAX - 1, u64::MAX, 5].into_iter().enumerate() {
+            tree.put(n, &format!("é{i}"), n >> 4, (u64::MAX - n) >> 4, n as u32, (n >> 32) as u32);
+        }
+        tree.add_up_all();
+        assert_eq!(format!("{:?}", Folder::unpack(&tree.pack().unwrap()).unwrap()), format!("{tree:?}"));
+        for n in [0, 1, u64::MAX, 1 << 63] {
+            assert_eq!(unfold(fold(n)), n);
+        }
+        assert!(Folder::unpack(&[]).is_err());
+        assert!(Folder::unpack(&vec![Vec::new(); COLUMNS]).is_err());
+    }
+
+    #[test]
+    fn shows_a_synced_folder_as_the_account() {
+        let mut tree = Folder::default();
+        tree.add(&[], "online", &Sum { size: 0, logical: 7, attributes: ONLINE, ..Sum::default() });
+        tree.add(&[".dropbox.cache"], "old", &Sum { size: 5, logical: 5, ..Sum::default() });
+        tree.add(&["a"], "here", &Sum { size: 4096, logical: 3, ..Sum::default() });
+        tree.add_up_all();
+        let sum = tree.as_in_cloud().sum();
+        assert_eq!((sum.size, sum.logical, sum.files, sum.folders, sum.attributes), (10, 10, 2, 1, 0));
     }
 
     #[test]

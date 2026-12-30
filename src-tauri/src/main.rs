@@ -197,22 +197,33 @@ fn check_clouds(app: &AppHandle, only: Option<&str>) {
     let accounts = cloud::accounts(&shared.folder);
     let mut clouds = cloud::overview(&shared.folder);
     for cloud in clouds.iter_mut().filter(|c| c.connected && asked(&c.id)) {
-        let title = accounts.iter().find(|a| a.remote == cloud.id).map(cloud::Account::title).unwrap_or_default();
+        let account = accounts.iter().find(|a| a.remote == cloud.id);
+        let title = account.map(cloud::Account::title).unwrap_or_default();
         match rclone.as_ref().map(|r| r.space(&cloud.id, &title)) {
             None => cloud.error = Some("rclone is missing. Install this app again.".into()),
             Some(Ok(space)) => cloud.space = Some(space),
             // No error: then there is only no room to watch.
             Some(Err(e)) if e == cloud::NO_LIMIT => cloud.endless = true,
-            Some(Err(e)) => cloud.error = Some(e),
+            Some(Err(e)) => {
+                cloud.refused = cloud::refused(&e);
+                cloud.error = Some(e);
+            }
         }
+        // Last, because right after the start the disks are not known yet.
+        cloud.local = !cloud.lists && account.is_some_and(|a| clean::synced_folder(app, a).is_some());
     }
     // Without what was not asked, or it would be in the history again.
     let spaces: Vec<Disk> = clouds.iter().filter_map(|c| c.space.clone()).collect();
     {
         let mut state = shared.state();
-        for cloud in clouds.iter_mut().filter(|c| !asked(&c.id)) {
-            if let Some(known) = state.clouds.iter().find(|c| c.id == cloud.id) {
+        for cloud in &mut clouds {
+            let Some(known) = state.clouds.iter().find(|c| c.id == cloud.id) else { continue };
+            if !asked(&cloud.id) {
                 *cloud = known.clone();
+            } else if cloud.error.is_some() && !cloud.refused {
+                // One failed check is no reason to hide what is known.
+                cloud.space = known.space.clone();
+                cloud.endless = known.endless;
             }
         }
         state.clouds = clouds;
@@ -347,6 +358,7 @@ async fn connect_cloud(
     id: String,
     key: Option<(String, String)>,
     login: Option<(String, String, String)>,
+    files: bool,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let service = cloud::service(&id)?;
@@ -364,7 +376,7 @@ async fn connect_cloud(
             let (user, password, code) = login.unwrap_or_default();
             rclone.connect_mega(&shared.folder, (user.trim(), &password, code.trim()), &shared.cancel_connect)
         } else {
-            rclone.connect(&shared.folder, service, key.filter(|_| service.asks_key()), &shared.cancel_connect)
+            rclone.connect(&shared.folder, service, key.filter(|_| service.asks_key()), files, &shared.cancel_connect)
         };
         shared.connecting.store(false, Relaxed);
         let remote = result?;
@@ -540,6 +552,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     std::thread::spawn(move || loop {
         check(&handle);
+        clean::rest(&handle);
         // Every minute, or as soon as something is plugged in or taken out.
         let before = disks::signature();
         for _ in 0..30 {

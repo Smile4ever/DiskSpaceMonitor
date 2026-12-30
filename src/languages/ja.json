@@ -518,11 +518,18 @@
  "Open recycle bin": "ごみ箱を開く",
  "Already connected": "接続済み",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "ブラウザーがまだそのアカウントでログインしている可能性があります。先に {0} からログアウトするか、ログインページで別のアカウントを選んでください。",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "この状態が続く場合は、「アカウントを追加」ページでアカウントの接続を解除して再接続してください。アプリも自動で再試行を続けます。",
+ "Check failed": "確認に失敗しました",
+ "Check failed: {0}": "確認に失敗しました: {0}",
+ "Last checked: {0}": "最終確認: {0}",
+ "The app keeps trying by itself.": "アプリは自動で再試行を続けます。",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} がこのアプリのアクセスを受け付けなくなりました。アカウントの接続を解除して再接続してください。",
  "Checked": "確認しました",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude には名前、サイズ、日付が見え、それらは Anthropic に送信されます。ファイルを開くことはできません。削除するものを提案できますが、実行できるのはあなただけです。質問はそれぞれ Claude の使用量に数えられます。",
  "Propose what I can delete here": "ここで削除できるものを提案して",
  "Nothing happens until you agree.": "同意するまで何も行われません。",
  "Nothing was deleted.": "何も削除されていません。",
- "Proposal to delete": "削除の提案"
+ "Proposal to delete": "削除の提案",
+ "Also show the files": "ファイルも表示する",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "アプリが見るのはファイルの名前、サイズ、日付だけで、中身は見ず、何も変更できません。Google は、このアプリを確認していないと警告します。続けるには「詳細」を選んでください。",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "ここでファイルも見るには、このアカウントの接続を解除し、ファイルにチェックを入れてもう一度接続してください。"
 }

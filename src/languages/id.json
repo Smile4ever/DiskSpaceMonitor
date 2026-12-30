@@ -518,11 +518,18 @@
  "Open recycle bin": "Buka Keranjang Sampah",
  "Already connected": "Sudah terhubung",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Peramban Anda mungkin masih masuk dengan akun itu. Keluar dulu dari {0} di sana, atau pilih akun lain di halaman masuk.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Jika ini terus terjadi, putuskan akun di halaman Tambah akun dan hubungkan lagi. Aplikasi juga terus mencoba sendiri.",
+ "Check failed": "Pemeriksaan gagal",
+ "Check failed: {0}": "Pemeriksaan gagal: {0}",
+ "Last checked: {0}": "Terakhir diperiksa: {0}",
+ "The app keeps trying by itself.": "Aplikasi terus mencoba sendiri.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} tidak lagi menerima akses aplikasi ini. Putuskan akun dan hubungkan lagi.",
  "Checked": "Sudah diperiksa",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude melihat nama, ukuran, dan tanggal, yang dikirim ke Anthropic. Claude tidak dapat membuka file. Claude dapat mengusulkan apa yang dihapus, tetapi hanya Anda yang dapat menjalankannya. Setiap pertanyaan dihitung dalam penggunaan Claude Anda.",
  "Propose what I can delete here": "Usulkan apa yang bisa saya hapus di sini",
  "Nothing happens until you agree.": "Tidak ada yang terjadi sampai Anda setuju.",
  "Nothing was deleted.": "Tidak ada yang dihapus.",
- "Proposal to delete": "Usulan penghapusan"
+ "Proposal to delete": "Usulan penghapusan",
+ "Also show the files": "Tampilkan juga file",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "Aplikasi melihat nama, ukuran, dan tanggal file Anda, bukan isinya, dan tidak dapat mengubah apa pun. Google memperingatkan bahwa aplikasi ini belum diperiksa; pilih Lanjutan untuk meneruskan.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Untuk melihat file di sini juga, putuskan akun ini lalu hubungkan lagi dengan file dicentang."
 }

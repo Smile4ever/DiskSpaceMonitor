@@ -26,9 +26,19 @@ A small app in the system tray for Windows, macOS and Linux. It shows how much r
 | USB sticks and network drives | yes | yes | yes, in the list of files |
 | Dropbox | yes | yes | yes; restore on dropbox.com, usually for 30 days |
 | OneDrive, Box, pCloud, Yandex Disk, MEGA | yes | yes | no |
-| Google Drive | yes | on Google's own page | no |
+| Google Drive | yes | if it is on this computer or you allow it, otherwise on Google's own page | no |
 | S3, Azure Blob, WebDAV | if the server tells it | yes | yes, for good |
 | Phones and cameras (Windows) | yes | yes | no |
+
+## Screenshots
+
+| The map as a sunburst, in dark colours | The map as a flame graph |
+|---|---|
+| ![A folder as a sunburst](docs/screenshots/sunburst.png) | ![A folder as a flame graph](docs/screenshots/flame.png) |
+
+| The trend of a month (example data) | Adding a cloud account |
+|---|---|
+| ![Free space during a month](docs/screenshots/trend.png) | ![Choosing a cloud service](docs/screenshots/accounts.png) |
 
 ## Installing
 

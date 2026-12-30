@@ -29,7 +29,7 @@ pub struct Service {
 }
 
 /// With only this permission Google shows no warning and needs no review of the app. It gives the free
-/// space, but no list of files.
+/// space, but no list of files. For that the user can choose the one in `SERVICES`, and gets the warning.
 const SPACE_ONLY: &str = "drive.file";
 
 /// The key of this app, given when building. Google does not regard it as secret in a desktop app.
@@ -93,12 +93,16 @@ pub struct Cloud {
     pub connected: bool,
     /// Whether the app may see which files there are.
     pub lists: bool,
+    /// It may not, but the files are in a folder on this computer.
+    pub local: bool,
     /// Storage with keys or a password: there is no website, and the app may delete.
     pub storage: bool,
     /// There is no limit, so no room to watch.
     pub endless: bool,
     pub space: Option<Disk>,
     pub error: Option<String>,
+    /// The error is about the access itself: only connecting again helps.
+    pub refused: bool,
 }
 
 #[derive(Deserialize)]
@@ -385,6 +389,14 @@ fn reason(errors: &str) -> String {
     format!("rclone: {}", line.chars().take(300).collect::<String>())
 }
 
+/// Whether the service does not accept the stored access any more. Not for every error about a token:
+/// rclone also says that one may have expired when there is no internet.
+pub fn refused(error: &str) -> bool {
+    ["invalid_grant", "invalid_access_token", "expired_access_token", "empty token", "401 Unauthorized"]
+        .iter()
+        .any(|r| error.contains(r))
+}
+
 fn only_locked(errors: &str) -> bool {
     let mut lines = errors.lines().filter(|l| l.contains(" ERROR ")).peekable();
     lines.peek().is_some()
@@ -513,6 +525,7 @@ impl Rclone {
         folder: &Path,
         service: &Service,
         key: Option<(&str, &str)>,
+        files: bool,
         cancel: &AtomicBool,
     ) -> Result<String, String> {
         let before = accounts(folder);
@@ -520,7 +533,7 @@ impl Rclone {
         let mut options: serde_json::Map<String, serde_json::Value> =
             service.options.iter().filter_map(|o| o.split_once('=')).map(|(k, v)| (k.into(), v.into())).collect();
         let built_in = google_key().filter(|_| service.own_key);
-        if built_in.is_some() {
+        if built_in.is_some() && !files {
             options.insert("scope".into(), SPACE_ONLY.into());
         }
         if let Some((id, secret)) = built_in.or(key) {
@@ -736,7 +749,9 @@ impl Rclone {
 
     pub fn space(&self, remote: &str, title: &str) -> Result<Disk, String> {
         let path = format!("{remote}:");
-        let output = self.output(&["about", &path, "--json"], 60, &AtomicBool::new(false))?;
+        // By itself rclone waits a minute for one connection: then there would be no time for a second attempt.
+        let args = ["about", &path, "--json", "--contimeout", "10s", "--timeout", "20s", "--low-level-retries", "3"];
+        let output = self.output(&args, 60, &AtomicBool::new(false))?;
         if output.success {
             return parse(&output.text, title);
         }
@@ -759,6 +774,14 @@ mod tests {
         assert!(parse("oops", "Dropbox").is_err());
         assert_eq!(limits(&disk, 10.0).warn, 1.5);
         assert!(limits(&disk, 10.0).validate().is_ok());
+    }
+
+    #[test]
+    fn knows_when_access_is_refused() {
+        assert!(refused("rclone: couldn't fetch token: invalid_grant: maybe token expired?"));
+        assert!(refused("rclone: Failed to about: expired_access_token/"));
+        assert!(!refused("This took too long."));
+        assert!(!refused("rclone: couldn't fetch token - maybe it has expired?: dial tcp: i/o timeout"));
     }
 
     #[test]
@@ -932,7 +955,7 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let rclone = Rclone::find(&folder).unwrap();
         let local = Service { id: "local", name: "Test", options: &[], own_key: false, can_delete: false, storage: false };
-        let remote = rclone.connect(&folder, &local, None, &AtomicBool::new(false)).unwrap();
+        let remote = rclone.connect(&folder, &local, None, false, &AtomicBool::new(false)).unwrap();
         assert_eq!(remote, "local");
         assert!(rclone.space(&remote, "Test").unwrap().total > 1.0);
         rclone.disconnect(&remote).unwrap();
@@ -941,7 +964,7 @@ mod tests {
         let _taken = TcpListener::bind("127.0.0.1:53682").unwrap();
         for service in SERVICES.iter().filter(|s| s.id != MEGA) {
             let error = rclone
-                .connect(&folder, service, service.own_key.then_some(("id", "secret")), &AtomicBool::new(false))
+                .connect(&folder, service, service.own_key.then_some(("id", "secret")), false, &AtomicBool::new(false))
                 .unwrap_err();
             assert!(error.contains("53682"), "{error}");
             assert!(accounts(&folder).is_empty());

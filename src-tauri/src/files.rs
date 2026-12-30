@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering::Relaxed;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -173,10 +173,24 @@ impl Files {
     }
 }
 
+/// Enough to recognise the folder that the account is synced with.
+#[derive(Clone)]
+pub struct Known {
+    /// The names at the top.
+    pub top: Arc<HashSet<String>>,
+    pub sum: Sum,
+}
+
 pub struct CloudFiles {
     remote: String,
     folder: PathBuf,
+    /// Empty while nobody looks: then the list is only in the file. See `now`.
     now: Mutex<Option<(Files, Folder)>>,
+    used: Mutex<Instant>,
+    /// The file has the same list.
+    saved: AtomicBool,
+    /// What there is, also while the list itself is not in memory.
+    known: Mutex<Option<Known>>,
     /// Held during a reading, so that there is one at a time.
     reading: Mutex<()>,
     /// Of the reading that is going on, also when it was started ahead of time.
@@ -198,19 +212,46 @@ fn store(folder: &Path, remote: &str) -> PathBuf {
 impl CloudFiles {
     /// Starts with the list of the last time, if there is one.
     pub fn new(folder: &Path, remote: &str) -> Self {
-        let files: Option<Files> = fs::read(store(folder, remote)).ok().and_then(|text| serde_json::from_slice(&text).ok());
-        let now = files.map(|f| {
-            let tree = f.tree();
-            (f, tree)
-        });
         Self {
             remote: remote.into(),
             folder: folder.into(),
-            now: Mutex::new(now),
+            now: Mutex::default(),
+            used: Mutex::new(Instant::now()),
+            saved: AtomicBool::new(false),
+            known: Mutex::default(),
             reading: Mutex::default(),
             progress: Mutex::default(),
             read: Mutex::default(),
             gone: Mutex::default(),
+        }
+    }
+
+    /// The list, from the file when it is not in memory.
+    fn now(&self) -> MutexGuard<'_, Option<(Files, Folder)>> {
+        let mut now = lock(&self.now);
+        *lock(&self.used) = Instant::now();
+        if now.is_none() {
+            let text = fs::read(store(&self.folder, &self.remote)).ok();
+            if let Some(files) = text.and_then(|text| serde_json::from_slice::<Files>(&text).ok()) {
+                self.saved.store(true, Relaxed);
+                *now = Some(self.with_tree(files));
+            }
+        }
+        now
+    }
+
+    fn with_tree(&self, files: Files) -> (Files, Folder) {
+        let tree = files.tree();
+        *lock(&self.known) = Some(Known { top: Arc::new(files.top()), sum: tree.sum() });
+        (files, tree)
+    }
+
+    /// Leaves the list to the file when nobody asked for it lately.
+    pub fn rest(&self) {
+        if let Ok(mut now) = self.now.try_lock() {
+            if self.saved.load(Relaxed) && lock(&self.used).elapsed() >= crate::index::REST {
+                *now = None;
+            }
         }
     }
 
@@ -234,7 +275,7 @@ impl CloudFiles {
                 eprintln!("list of files not read ahead: {e}");
             }
         }
-        lock(&self.now).is_some()
+        self.now().is_some()
     }
 
     fn account(&self) -> Result<Account, String> {
@@ -248,19 +289,20 @@ impl CloudFiles {
             return;
         }
         // Only to be quicker the next time, so an error does no harm.
-        if let Err(e) =
-            serde_json::to_vec(&files).map_err(Into::into).and_then(|t| fs::write(store(&self.folder, &self.remote), t))
-        {
+        let mut now = lock(&self.now);
+        let saved = serde_json::to_vec(&files).map_err(Into::into).and_then(|t| fs::write(store(&self.folder, &self.remote), t));
+        self.saved.store(saved.is_ok(), Relaxed);
+        if let Err(e) = saved {
             eprintln!("list of files not saved: {e}");
         }
-        let tree = files.tree();
-        *lock(&self.now) = Some((files, tree));
+        *lock(&self.used) = Instant::now();
+        *now = Some(self.with_tree(files));
     }
 
     /// `ready`: a list that came while waiting is good enough.
     fn refresh(&self, ready: bool) -> Result<(), String> {
         let _reading = lock(&self.reading);
-        if ready && lock(&self.now).is_some() {
+        if ready && self.now().is_some() {
             return Ok(());
         }
         let progress = Arc::new(Progress::default());
@@ -272,7 +314,7 @@ impl CloudFiles {
                 Err(e) if e != cloud::NO_LIMIT => return Err(e),
                 _ => {}
             }
-            let mut files = lock(&self.now).as_ref().map(|(f, _)| f.clone()).unwrap_or_default();
+            let mut files = self.now().as_ref().map(|(f, _)| f.clone()).unwrap_or_default();
             files.read_dropbox(&self.account()?, &progress)?;
             files
         } else {
@@ -291,7 +333,7 @@ impl CloudFiles {
         waiting: &Progress,
         work: impl FnOnce(&Files, &Folder) -> T,
     ) -> Result<T, String> {
-        if fresh || lock(&self.now).is_none() {
+        if fresh || self.now().is_none() {
             let (done, answer) = mpsc::channel();
             let me = self.clone();
             std::thread::spawn(move || done.send(me.refresh(!fresh)));
@@ -304,12 +346,16 @@ impl CloudFiles {
                 }
             }
         }
-        lock(&self.now).as_ref().map(|(files, tree)| work(files, tree)).ok_or_else(|| "There is no list.".into())
+        self.now().as_ref().map(|(files, tree)| work(files, tree)).ok_or_else(|| "There is no list.".into())
     }
 
-    /// The names at the top, if the list was read already.
-    pub fn known_top(&self) -> Option<HashSet<String>> {
-        lock(&self.now).as_ref().map(|(files, _)| files.top())
+    /// What is in the account, if the list was read already.
+    pub fn known(&self) -> Option<Known> {
+        let known = lock(&self.known).clone();
+        known.or_else(|| {
+            drop(self.now());
+            lock(&self.known).clone()
+        })
     }
 
     /// Only Dropbox and storage with keys: in the others the app only reads.
@@ -322,14 +368,14 @@ impl CloudFiles {
         let key = if account.service.storage { path.to_string() } else { path.to_lowercase() };
         if account.service.storage {
             let rclone = Rclone::find(&self.folder).ok_or("rclone is missing. Install this app again.")?;
-            let file = lock(&self.now).as_ref().is_some_and(|(f, _)| f.items.contains_key(&key));
+            let file = self.now().as_ref().is_some_and(|(f, _)| f.items.contains_key(&key));
             rclone.delete(&account, path, !file)?;
         } else {
             cloud::dropbox(&account, "files/delete_v2", &json!({ "path": path }))?;
         }
         // A reading that is going on would put it back in the list.
         let _reading = lock(&self.reading);
-        let files = lock(&self.now).as_ref().map(|(f, _)| f.clone());
+        let files = self.now().as_ref().map(|(f, _)| f.clone());
         if let Some(mut files) = files {
             files.forget(&key);
             self.keep(files);
@@ -384,6 +430,27 @@ mod tests {
         assert!(Files::from_rclone("[\n{\"Path\":\n").is_err());
     }
 
+    #[test]
+    fn leaves_the_list_to_the_file() {
+        let folder = std::env::temp_dir().join(format!("disk-space-monitor-rest-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let files = CloudFiles::new(&folder, "test");
+        assert!(files.known().is_none());
+        files.keep(Files::from_rclone("[\n{\"Path\":\"A/b\",\"Name\":\"b\",\"Size\":5}\n]").unwrap());
+        // Somebody just looked at it.
+        files.rest();
+        assert!(lock(&files.now).is_some());
+        if let Some(before) = Instant::now().checked_sub(crate::index::REST) {
+            *lock(&files.used) = before;
+            files.rest();
+            assert!(lock(&files.now).is_none());
+        }
+        assert_eq!(files.known().unwrap().sum.files, 1);
+        assert_eq!(files.now().as_ref().unwrap().1.sum().logical, 5);
+        files.remove();
+        fs::remove_dir_all(folder).unwrap();
+    }
+
     /// Only reads. Uses the accounts that are connected in the app: cargo test -- --ignored --nocapture
     #[test]
     #[ignore = "needs a connected account"]
@@ -410,7 +477,8 @@ mod tests {
                     println!("{} again: {total:.2} GB, {found} entries, {:?}", account.service.name, start.elapsed());
                 }
                 // A new start uses the saved list.
-                assert!(lock(&CloudFiles::new(&folder, &account.remote).now).is_some());
+                let again = CloudFiles::new(&folder, &account.remote);
+                assert!(again.now().is_some() && again.known().is_some());
                 assert!(files.prepare());
                 // After disconnecting, a late reading leaves nothing behind.
                 files.remove();

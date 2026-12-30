@@ -1,7 +1,7 @@
 {
   "name": "disk-space-monitor",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Watches free disk space from the system tray and warns in time",
   "type": "module",
   "scripts": {

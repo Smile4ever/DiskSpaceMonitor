@@ -518,11 +518,18 @@
  "Open recycle bin": "باز کردن سطل بازیافت",
  "Already connected": "از قبل متصل است",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "شاید مرورگر شما هنوز با آن حساب وارد شده باشد. نخست آنجا از {0} خارج شوید یا در صفحهٔ ورود حساب دیگر را انتخاب کنید.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "اگر این وضع ادامه یافت، اتصال حساب را در صفحهٔ «افزودن حساب» قطع کنید و دوباره وصل کنید. برنامه خودش هم به تلاش ادامه می‌دهد.",
+ "Check failed": "بررسی ناموفق بود",
+ "Check failed: {0}": "بررسی ناموفق بود: {0}",
+ "Last checked: {0}": "آخرین بررسی: {0}",
+ "The app keeps trying by itself.": "برنامه خودش به تلاش ادامه می‌دهد.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} دیگر دسترسی این برنامه را نمی‌پذیرد. اتصال حساب را قطع کنید و دوباره وصل کنید.",
  "Checked": "بررسی شد",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude نام‌ها، اندازه‌ها و تاریخ‌ها را می‌بیند که به Anthropic فرستاده می‌شوند. نمی‌تواند فایل‌ها را باز کند. می‌تواند پیشنهاد دهد چه چیزی حذف شود، اما فقط شما می‌توانید آن را اجرا کنید. هر پرسش در میزان استفادهٔ شما از Claude حساب می‌شود.",
  "Propose what I can delete here": "پیشنهاد بده چه چیزی را اینجا می‌توانم حذف کنم",
  "Nothing happens until you agree.": "تا موافقت نکنید هیچ اتفاقی نمی‌افتد.",
  "Nothing was deleted.": "چیزی حذف نشد.",
- "Proposal to delete": "پیشنهاد حذف"
+ "Proposal to delete": "پیشنهاد حذف",
+ "Also show the files": "نمایش فایل‌ها هم",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "برنامه نام، اندازه و تاریخ فایل‌های شما را می‌بیند، نه محتوای آن‌ها را، و نمی‌تواند چیزی را تغییر دهد. Google هشدار می‌دهد که این برنامه را بررسی نکرده است؛ برای ادامه، آنجا «پیشرفته» را انتخاب کنید.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "برای دیدن فایل‌ها در اینجا، اتصال این حساب را قطع کنید و دوباره با علامت زدن گزینهٔ فایل‌ها وصل کنید."
 }

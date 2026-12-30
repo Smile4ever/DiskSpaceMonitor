@@ -518,11 +518,18 @@
  "Open recycle bin": "Prullenbak openen",
  "Already connected": "Al verbonden",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Je browser is misschien nog aangemeld met dat account. Meld je daar eerst af bij {0}, of kies het andere account op de aanmeldpagina.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Blijft dit zo, ontkoppel het account dan op de pagina Account toevoegen en verbind het opnieuw. De app blijft het ook zelf proberen.",
+ "Check failed": "Controle mislukt",
+ "Check failed: {0}": "Controle mislukt: {0}",
+ "Last checked: {0}": "Laatst gecontroleerd: {0}",
+ "The app keeps trying by itself.": "De app blijft het zelf proberen.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} aanvaardt de toegang van deze app niet meer. Ontkoppel het account en verbind het opnieuw.",
  "Checked": "Gecontroleerd",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude ziet namen, groottes en datums, en die gaan naar Anthropic. Het kan geen bestanden openen. Het kan voorstellen wat weg mag, maar alleen jij kunt dat laten uitvoeren. Elke vraag telt mee voor je Claude-gebruik.",
  "Propose what I can delete here": "Stel voor wat ik hier kan verwijderen",
  "Nothing happens until you agree.": "Er gebeurt niets tot je akkoord gaat.",
  "Nothing was deleted.": "Er is niets verwijderd.",
- "Proposal to delete": "Voorstel om te verwijderen"
+ "Proposal to delete": "Voorstel om te verwijderen",
+ "Also show the files": "Ook de bestanden tonen",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "De app ziet de namen, groottes en datums van je bestanden, niet wat erin staat, en kan niets wijzigen. Google waarschuwt dat het deze app niet heeft gecontroleerd; kies daar Geavanceerd om door te gaan.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Wil je hier ook de bestanden zien, ontkoppel dan dit account en verbind het opnieuw, met de bestanden aangevinkt."
 }

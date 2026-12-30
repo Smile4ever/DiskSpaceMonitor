@@ -518,11 +518,18 @@
  "Open recycle bin": "ری سائیکل بن کھولیں",
  "Already connected": "پہلے سے منسلک",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "شاید آپ کا براؤزر اب بھی اس اکاؤنٹ سے سائن ان ہے۔ پہلے وہاں {0} سے سائن آؤٹ کریں، یا سائن ان صفحے پر دوسرا اکاؤنٹ منتخب کریں۔",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "اگر یہ برقرار رہے تو \"اکاؤنٹ شامل کریں\" صفحے پر اکاؤنٹ منقطع کر کے دوبارہ منسلک کریں۔ ایپ خود بھی کوشش جاری رکھتی ہے۔",
+ "Check failed": "جانچ ناکام رہی",
+ "Check failed: {0}": "جانچ ناکام رہی: {0}",
+ "Last checked: {0}": "آخری جانچ: {0}",
+ "The app keeps trying by itself.": "ایپ خود کوشش جاری رکھتی ہے۔",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} اب اس ایپ کی رسائی قبول نہیں کرتا۔ اکاؤنٹ منقطع کر کے دوبارہ منسلک کریں۔",
  "Checked": "جانچ ہو گئی",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude نام، سائز اور تاریخیں دیکھتا ہے، جو Anthropic کو جاتی ہیں۔ یہ فائلیں نہیں کھول سکتا۔ یہ تجویز کر سکتا ہے کہ کیا حذف ہو، لیکن صرف آپ ہی اس پر عمل کروا سکتے ہیں۔ ہر سوال آپ کے Claude استعمال میں شمار ہوتا ہے۔",
  "Propose what I can delete here": "تجویز کریں کہ میں یہاں کیا حذف کر سکتا ہوں",
  "Nothing happens until you agree.": "آپ کی منظوری تک کچھ نہیں ہوتا۔",
  "Nothing was deleted.": "کچھ حذف نہیں ہوا۔",
- "Proposal to delete": "حذف کی تجویز"
+ "Proposal to delete": "حذف کی تجویز",
+ "Also show the files": "فائلیں بھی دکھائیں",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "ایپ آپ کی فائلوں کے نام، سائز اور تاریخیں دیکھتی ہے، ان کا مواد نہیں، اور کچھ تبدیل نہیں کر سکتی۔ Google خبردار کرتا ہے کہ اس نے اس ایپ کی جانچ نہیں کی؛ جاری رکھنے کے لیے وہاں Advanced منتخب کریں۔",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "یہاں فائلیں بھی دیکھنے کے لیے اس اکاؤنٹ کو منقطع کریں اور فائلوں پر نشان لگا کر دوبارہ جوڑیں۔"
 }

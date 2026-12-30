@@ -518,11 +518,18 @@
  "Open recycle bin": "فتح سلة المحذوفات",
  "Already connected": "متصل بالفعل",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "ربما لا يزال متصفحك مسجّل الدخول بذلك الحساب. سجّل الخروج من {0} هناك أولًا، أو اختر الحساب الآخر في صفحة تسجيل الدخول.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "إذا استمر هذا، فافصل الحساب في صفحة «إضافة حساب» ثم صِله من جديد. كما يواصل التطبيق المحاولة تلقائيًا.",
+ "Check failed": "فشل الفحص",
+ "Check failed: {0}": "فشل الفحص: {0}",
+ "Last checked: {0}": "آخر فحص: {0}",
+ "The app keeps trying by itself.": "يواصل التطبيق المحاولة تلقائيًا.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "لم يعد {0} يقبل وصول هذا التطبيق. افصل الحساب ثم صِله من جديد.",
  "Checked": "تم الفحص",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "يرى Claude الأسماء والأحجام والتواريخ، وتُرسل إلى Anthropic. لا يمكنه فتح الملفات. يمكنه اقتراح ما يُحذف، لكنك وحدك من يستطيع تنفيذ ذلك. يُحتسب كل سؤال ضمن استخدامك لـ Claude.",
  "Propose what I can delete here": "اقترح ما يمكنني حذفه هنا",
  "Nothing happens until you agree.": "لن يحدث شيء حتى توافق.",
  "Nothing was deleted.": "لم يُحذف أي شيء.",
- "Proposal to delete": "اقتراح بالحذف"
+ "Proposal to delete": "اقتراح بالحذف",
+ "Also show the files": "إظهار الملفات أيضًا",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "يرى التطبيق أسماء ملفاتك وأحجامها وتواريخها، لا محتواها، ولا يمكنه تغيير أي شيء. تحذّر Google من أنها لم تتحقق من هذا التطبيق؛ اختر «إعدادات متقدمة» هناك للمتابعة.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "لرؤية الملفات هنا أيضًا، افصل هذا الحساب ثم اربطه من جديد مع تحديد خيار الملفات."
 }

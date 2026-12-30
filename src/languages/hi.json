@@ -518,11 +518,18 @@
  "Open recycle bin": "रीसायकल बिन खोलें",
  "Already connected": "पहले से कनेक्ट है",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "आपका ब्राउज़र शायद अब भी उस खाते से साइन इन है। पहले वहाँ {0} से साइन आउट करें, या साइन-इन पेज पर दूसरा खाता चुनें।",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "अगर ऐसा ही रहे, तो \"खाता जोड़ें\" पेज पर खाता डिस्कनेक्ट करके फिर से कनेक्ट करें। ऐप भी अपने आप कोशिश करता रहता है।",
+ "Check failed": "जाँच विफल रही",
+ "Check failed: {0}": "जाँच विफल रही: {0}",
+ "Last checked: {0}": "पिछली जाँच: {0}",
+ "The app keeps trying by itself.": "ऐप अपने आप कोशिश करता रहता है।",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} अब इस ऐप की पहुँच स्वीकार नहीं करता। खाता डिस्कनेक्ट करके फिर से कनेक्ट करें।",
  "Checked": "जाँच हो गई",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude नाम, आकार और तारीखें देखता है, जो Anthropic को जाती हैं। वह फ़ाइलें नहीं खोल सकता। वह सुझा सकता है कि क्या हटाया जाए, लेकिन उसे केवल आप ही करवा सकते हैं। हर सवाल आपके Claude उपयोग में गिना जाता है।",
  "Propose what I can delete here": "सुझाएँ कि मैं यहाँ क्या हटा सकता हूँ",
  "Nothing happens until you agree.": "आपकी सहमति तक कुछ नहीं होता।",
  "Nothing was deleted.": "कुछ भी नहीं हटाया गया।",
- "Proposal to delete": "हटाने का सुझाव"
+ "Proposal to delete": "हटाने का सुझाव",
+ "Also show the files": "फ़ाइलें भी दिखाएँ",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "ऐप आपकी फ़ाइलों के नाम, आकार और तारीखें देखता है, उनकी सामग्री नहीं, और कुछ भी बदल नहीं सकता। Google चेतावनी देता है कि उसने इस ऐप की जाँच नहीं की है; आगे बढ़ने के लिए वहाँ Advanced चुनें।",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "यहाँ फ़ाइलें भी देखने के लिए इस खाते को डिस्कनेक्ट करें और फ़ाइलों पर निशान लगाकर फिर से कनेक्ट करें।"
 }

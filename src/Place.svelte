@@ -4,13 +4,13 @@
   import Explorer from './Explorer.svelte';
   import Icon from './Icon.svelte';
   import Spark from './Spark.svelte';
-  import { date, forecast, level, levels, limits, percent, size } from './format.js';
+  import { date, forecast, level, levels, limits, moment, percent, size } from './format.js';
   import { tm } from './i18n.js';
 
-  let { place, settings, clean, ask, full = $bindable(false), target, picked, opened } = $props();
+  let { place, check, checking = false, settings, clean, ask, full = $bindable(false), target, picked, opened } = $props();
   // Nothing to follow where there is no limit, or of what comes and goes.
   const follows = $derived(!!place.total && !['removable', 'device'].includes(place.kind));
-  const lists = $derived(place.kind !== 'cloud' || place.lists);
+  const lists = $derived(place.kind !== 'cloud' || place.lists || place.local);
 
   const day = 24 * 3600_000;
   const ranges = [['Day', 1], ['Week', 7], ['Month', 30]];
@@ -63,6 +63,7 @@
 
 {#snippet trend()}
   <div class="trend">
+    {#if !lists && place.service === 'drive'}<p class="muted">To see the files here too, disconnect this account and connect it again, with the files ticked.</p>{/if}
     <div class="row">
       <span class="grow muted">{shown.length > 2 ? [change, outlook].filter(Boolean).join('. ') : ''}</span>
       <div class="ranges">
@@ -88,7 +89,7 @@
         <span class="grow"></span>
         {#if place.total}<span class={['state', state]} title={levels[state].text}><Icon name={levels[state].icon} /><span class="word">{levels[state].text}</span></span>{/if}
         {#if place.kind === 'fixed' || place.kind === 'cloud'}
-          {#if lists}
+          {#if place.kind === 'fixed' || place.lists}
             <button class="button primary" onclick={clean}>Free up space</button>
           {:else}
             <button class="button primary" onclick={website}>See the largest files</button>
@@ -113,6 +114,14 @@
         <span class="muted warns">{!follows ? 'No notifications for what you plug in' : `Warns below ${size(limits(place, settings)[0])}`}</span>
       </div>
       {:else}<p class="muted">This storage has no limit, so there are no warnings.</p>{/if}
+      {#if place.error}
+        <div class="row failed" role="status">
+          <Icon name="alert" />
+          <span class="why" title={tm(place.error)}>Check failed: {tm(place.error)}</span>
+          {#if saved.length}<span class="muted">Last checked: {moment(saved.at(-1).time / 1000)}</span>{/if}
+          <button class="link" disabled={checking} onclick={check}>{checking ? 'Checking' : 'Check now'}</button>
+        </div>
+      {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </header>
   {/if}
@@ -139,6 +148,8 @@
   h1 { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .account { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .used-row strong { font-size: 18px; letter-spacing: -0.01em; }
+  .failed :global(svg) { flex: none; color: var(--low); }
+  .why { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .files { flex: 1; min-height: 0; }
   .trend { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
   .trend > .row { flex: none; }

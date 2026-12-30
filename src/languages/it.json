@@ -518,11 +518,18 @@
  "Open recycle bin": "Apri il cestino",
  "Already connected": "Già collegato",
  "Your browser may still be signed in with that account. Sign out of {0} there first, or choose the other account on the sign-in page.": "Il browser potrebbe avere ancora l'accesso con quell'account. Esci prima da {0}, oppure scegli l'altro account nella pagina di accesso.",
- "If this stays, disconnect the account on the page to add an account, and connect it again. The app also keeps trying by itself.": "Se continua così, scollega l'account nella pagina Aggiungi account e ricollegalo. L'app continua anche a riprovare da sola.",
+ "Check failed": "Controllo non riuscito",
+ "Check failed: {0}": "Controllo non riuscito: {0}",
+ "Last checked: {0}": "Ultimo controllo: {0}",
+ "The app keeps trying by itself.": "L'app continua a riprovare da sola.",
+ "{0} no longer accepts the access of this app. Disconnect the account and connect it again.": "{0} non accetta più l'accesso di questa app. Scollega l'account e ricollegalo.",
  "Checked": "Controllato",
  "Claude sees names, sizes and dates, which go to Anthropic. It cannot open files. It can propose what to delete, but only you can have that done. Each question counts towards your Claude usage.": "Claude vede nomi, dimensioni e date, che vanno ad Anthropic. Non può aprire file. Può proporre che cosa eliminare, ma solo tu puoi farlo eseguire. Ogni domanda conta per il tuo utilizzo di Claude.",
  "Propose what I can delete here": "Proponi che cosa posso eliminare qui",
  "Nothing happens until you agree.": "Non succede nulla finché non accetti.",
  "Nothing was deleted.": "Non è stato eliminato nulla.",
- "Proposal to delete": "Proposta di eliminazione"
+ "Proposal to delete": "Proposta di eliminazione",
+ "Also show the files": "Mostra anche i file",
+ "The app sees the names, sizes and dates of your files, not what is in them, and cannot change anything. Google warns that it did not check this app; choose Advanced there to go on.": "L’app vede nomi, dimensioni e date dei tuoi file, non il contenuto, e non può modificare nulla. Google avvisa di non aver verificato questa app; scegli Avanzate per continuare.",
+ "To see the files here too, disconnect this account and connect it again, with the files ticked.": "Per vedere anche i file qui, scollega questo account e ricollegalo con i file selezionati."
 }
