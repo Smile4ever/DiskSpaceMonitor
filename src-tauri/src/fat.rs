@@ -2,7 +2,7 @@
 //! Those forget which clusters belonged to a file, so this counts on files that lie in one piece.
 use crate::lost::{read_at, Chance, Data, Lost, Proof, Raw, Run};
 use crate::scan::Progress;
-use chrono::{Local, NaiveDate, TimeZone};
+use jiff::{civil, tz::TimeZone};
 use std::collections::HashSet;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -23,11 +23,12 @@ fn u64_at(b: &[u8], at: usize) -> u64 {
 
 /// The clock of DOS, in the time of this place.
 fn time(date: u16, time: u16) -> u32 {
-    let (date, time) = (u32::from(date), u32::from(time));
-    NaiveDate::from_ymd_opt(1980 + (date >> 9) as i32, date >> 5 & 15, date & 31)
-        .and_then(|d| d.and_hms_opt(time >> 11, time >> 5 & 63, (time & 31) * 2))
-        .and_then(|t| Local.from_local_datetime(&t).earliest())
-        .and_then(|t| u32::try_from(t.timestamp()).ok())
+    let part = |value: u16, bits: u16| (value & bits) as i8;
+    let (year, month, day) = (1980 + (date >> 9) as i16, part(date >> 5, 15), part(date, 31));
+    civil::DateTime::new(year, month, day, part(time >> 11, 31), part(time >> 5, 63), part(time, 31) * 2, 0)
+        .and_then(|t| t.to_zoned_datetime(TimeZone::system()))
+        .ok()
+        .and_then(|t| u32::try_from(t.timestamp().as_second()).ok())
         .unwrap_or(0)
 }
 
@@ -372,10 +373,10 @@ mod tests {
         let found = crate::lost::find(&mut Cursor::new(&mut disk[..]), &Progress::default()).unwrap();
         assert_eq!(names(&found), [("_NE.TXT".into(), Chance::Medium), ("FILMS/Holiday é.txt".into(), Chance::High)]);
         assert_eq!(
-            chrono::DateTime::from_timestamp(found[1].changed.into(), 0)
+            jiff::Timestamp::from_second(found[1].changed.into())
                 .unwrap()
-                .with_timezone(&Local)
-                .format("%F %R")
+                .to_zoned_datetime(TimeZone::system())
+                .strftime("%F %R")
                 .to_string(),
             "2024-05-17 12:30"
         );

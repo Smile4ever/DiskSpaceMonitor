@@ -464,7 +464,7 @@ pub async fn names(app: AppHandle, disk: String, below: Vec<String>) -> Result<R
 #[tauri::command]
 pub async fn ages(app: AppHandle, disk: String, below: Vec<String>, days: Vec<f64>) -> Result<Vec<(f64, u64)>, String> {
     blocking(move || {
-        let now = chrono::Local::now().timestamp() as f64;
+        let now = jiff::Timestamp::now().as_second() as f64;
         let mut found = vec![(0u64, 0u64); days.len() + 1];
         Source::of(&app, &disk)?.at(&below, |folder| {
             folder.each(&mut Vec::new(), &mut |_, _, folder, sum| {

@@ -2,6 +2,11 @@
 
 What changed in each version of Disk Space Monitor. The newest version is at the top.
 
+## 1.0.2 (2026-12-30)
+
+- Fixes known vulnerabilities in the libraries that the app uses for D-Bus on Linux (RUSTSEC-2026-0740 and RUSTSEC-2026-0741): another program could make it use up memory or crash.
+- Uses another library for dates and times, as the old one is no longer maintained.
+
 ## 1.0.1 (2026-12-30)
 
 - Uses much less memory in the system tray: the list of files of a disk is packed after five minutes without use.

@@ -1,6 +1,6 @@
 //! Reads what is on a disk, finds what takes the most room, and what must never be thrown away.
 use crate::filter::Filter;
-use chrono::{DateTime, Local};
+use jiff::{tz::TimeZone, Timestamp};
 use rayon::prelude::*;
 use serde::Serialize;
 use std::borrow::Cow;
@@ -562,7 +562,9 @@ impl Folder {
             size,
             folder,
             changed: (changed > 0)
-                .then(|| DateTime::<Local>::from(UNIX_EPOCH + Duration::from_secs(changed.into())).format("%Y-%m").to_string()),
+                .then(|| Timestamp::from_second(changed.into()).ok())
+                .flatten()
+                .map(|t| t.to_zoned_datetime(TimeZone::system()).strftime("%Y-%m").to_string()),
         };
         for (name, f) in self.files().filter(|f| f.1.size >= smallest) {
             out.push(entry(path.join(name), f.size, false, f.changed));

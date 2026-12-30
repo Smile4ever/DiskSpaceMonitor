@@ -87,8 +87,11 @@ fn field(object: &IWbemClassObject, name: PCWSTR) -> String {
 /// Such as 20261228140000.123456+060: with the minutes to the time of Greenwich.
 fn time(text: &str) -> i64 {
     let read = || {
-        let time = chrono::NaiveDateTime::parse_from_str(text.get(..14)?, "%Y%m%d%H%M%S").ok()?;
-        Some(time.and_utc().timestamp() - text.get(21..)?.parse::<i64>().ok()? * 60)
+        let time = jiff::civil::DateTime::strptime("%Y%m%d%H%M%S", text.get(..14)?).ok()?;
+        Some(
+            time.to_zoned_datetime(jiff::tz::TimeZone::UTC).ok()?.timestamp().as_second()
+                - text.get(21..)?.parse::<i64>().ok()? * 60,
+        )
     };
     read().unwrap_or(0)
 }

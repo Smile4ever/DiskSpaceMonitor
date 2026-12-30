@@ -1,6 +1,6 @@
 //! Saves what was found as a table, and reads it again. The columns have the names that WinDirStat uses.
 use crate::scan::{Folder, Sum};
-use chrono::DateTime;
+use jiff::Timestamp;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -14,9 +14,10 @@ fn letters(attributes: u32, folder: bool) -> String {
 }
 
 fn time(seconds: u32) -> String {
-    DateTime::from_timestamp(seconds.into(), 0)
+    Timestamp::from_second(seconds.into())
+        .ok()
         .filter(|_| seconds > 0)
-        .map(|t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        .map(|t| t.strftime("%Y-%m-%dT%H:%M:%SZ").to_string())
         .unwrap_or_default()
 }
 
@@ -131,10 +132,7 @@ pub fn read(text: &str) -> Result<(String, Folder), String> {
         let sum = Sum {
             size: number("Physical Size"),
             logical: number("Logical Size"),
-            changed: DateTime::parse_from_rfc3339(text("Last Change"))
-                .ok()
-                .and_then(|t| u32::try_from(t.timestamp()).ok())
-                .unwrap_or(0),
+            changed: text("Last Change").parse::<Timestamp>().ok().and_then(|t| u32::try_from(t.as_second()).ok()).unwrap_or(0),
             attributes: LETTERS.iter().filter(|(c, _)| attributes.contains(*c)).map(|(_, bit)| bit).sum(),
             ..Sum::default()
         };

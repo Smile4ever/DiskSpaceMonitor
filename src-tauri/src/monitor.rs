@@ -1,7 +1,7 @@
 //! Decides when to warn. No I/O, so it can be tested without a disk.
 use crate::filter::{Filter, Rules};
 use crate::language::{self, number, t};
-use chrono::{NaiveDateTime, TimeDelta};
+use jiff::{civil::DateTime, SignedDuration};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -116,9 +116,9 @@ pub struct Disk {
 #[derive(Default)]
 struct DiskState {
     level: Level,
-    last_alert: Option<NaiveDateTime>,
-    last_drop_alert: Option<NaiveDateTime>,
-    samples: Vec<(NaiveDateTime, f64)>,
+    last_alert: Option<DateTime>,
+    last_drop_alert: Option<DateTime>,
+    samples: Vec<(DateTime, f64)>,
 }
 
 #[derive(Default)]
@@ -128,16 +128,16 @@ pub struct Monitor {
 
 impl Monitor {
     /// Returns the warnings to show now.
-    pub fn check(&mut self, now: NaiveDateTime, disks: &[Disk], settings: &Settings) -> Vec<String> {
+    pub fn check(&mut self, now: DateTime, disks: &[Disk], settings: &Settings) -> Vec<String> {
         let mut alerts = Vec::new();
         for disk in disks {
             let state = self.disks.entry(disk.id.clone()).or_default();
             let free = disk.free;
             let level = settings.level(free);
-            let older = |time: Option<NaiveDateTime>, age| time.is_none_or(|t| now - t > age);
+            let older = |time: Option<DateTime>, age| time.is_none_or(|t| now.duration_since(t) > age);
 
             // Warn on a worse level, and repeat daily while space stays low.
-            if level > Level::Fine && (level > state.level || older(state.last_alert, TimeDelta::hours(24))) {
+            if level > Level::Fine && (level > state.level || older(state.last_alert, SignedDuration::from_hours(24))) {
                 alerts.push(t("{0} has only {1} GB free.", &[&disk.id, &number(free, 1)]));
                 state.last_alert = Some(now);
             }
@@ -147,10 +147,11 @@ impl Monitor {
                 state.level = level;
             }
 
-            state.samples.retain(|(time, _)| now - *time <= TimeDelta::hours(1));
+            state.samples.retain(|(time, _)| now.duration_since(*time) <= SignedDuration::from_hours(1));
             let peak = state.samples.iter().fold(free, |peak, (_, f)| peak.max(*f));
             state.samples.push((now, free));
-            if settings.drop > 0.0 && peak - free >= settings.drop && older(state.last_drop_alert, TimeDelta::hours(1)) {
+            if settings.drop > 0.0 && peak - free >= settings.drop && older(state.last_drop_alert, SignedDuration::from_hours(1))
+            {
                 alerts.push(t(
                     "{0} lost {1} GB in the past hour; {2} GB left.",
                     &[&disk.id, &number(peak - free, 1), &number(free, 1)],
@@ -167,9 +168,9 @@ mod tests {
     use super::*;
 
     fn run(monitor: &mut Monitor, minute: i64, free: f64) -> usize {
-        let start = chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap();
+        let start = jiff::civil::date(2026, 1, 1).at(0, 0, 0, 0);
         let disk = Disk { id: "C:".into(), label: String::new(), kind: Kind::Fixed, free, total: 500.0 };
-        monitor.check(start + TimeDelta::minutes(minute), &[disk], &Settings::default()).len()
+        monitor.check(start + SignedDuration::from_mins(minute), &[disk], &Settings::default()).len()
     }
 
     #[test]

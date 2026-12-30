@@ -111,7 +111,7 @@ pub fn forget_loose(app: &AppHandle) {
 
 pub fn index(app: &AppHandle, root: PathBuf, follow: bool) -> Arc<Index> {
     let rules = app.state::<crate::App>().state().settings.filter.clone();
-    let filter = || Filter::new(&rules, chrono::Local::now().timestamp()).unwrap_or_default();
+    let filter = || Filter::new(&rules, jiff::Timestamp::now().as_second()).unwrap_or_default();
     lock(&app.state::<Clean>().indexes)
         .entry(root.clone())
         .or_insert_with(|| Arc::new(Index::new(root, follow, filter())))
@@ -411,7 +411,8 @@ fn describe(path: &str, listing: &Listing, mut files: Vec<(String, u64, Option<S
 fn files_in(path: &Path) -> Vec<(String, u64, Option<String>)> {
     let row = |e: std::fs::DirEntry| {
         let meta = e.metadata().ok().filter(|m| m.is_file())?;
-        let month = meta.modified().ok().map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%Y-%m").to_string());
+        let month =
+            meta.modified().ok().and_then(|t| jiff::ZonedDateTime::try_from(t).ok()).map(|t| t.strftime("%Y-%m").to_string());
         Some((e.file_name().to_string_lossy().into_owned(), meta.len(), month))
     };
     std::fs::read_dir(path).into_iter().flatten().flatten().filter_map(row).collect()

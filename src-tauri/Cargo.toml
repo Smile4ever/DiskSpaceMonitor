@@ -1,6 +1,6 @@
 [package]
 name = "disk-space-monitor"
-version = "1.0.1"
+version = "1.0.2"
 description = "Watches free disk space from the system tray and warns in time"
 authors = ["Geoffrey De Belie"]
 license = "GPL-3.0-or-later"
@@ -14,7 +14,7 @@ base64 = "0.23"
 tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-chrono = { version = "0.4", features = ["serde"] }
+jiff = { version = "1", features = ["serde"] }
 rayon = "1"
 sysinfo = { version = "0.40", default-features = false, features = ["disk"] }
 tauri-plugin-autostart = "2"

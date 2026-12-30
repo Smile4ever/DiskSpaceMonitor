@@ -2,7 +2,7 @@
 //! other services rclone lists everything again. Only names, sizes and dates; nothing is downloaded.
 use crate::cloud::{self, Account, Rclone};
 use crate::scan::{Folder, Progress, Sum};
-use chrono::DateTime;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -34,7 +34,7 @@ pub struct Files {
 }
 
 fn seconds(text: Option<&str>) -> Option<i64> {
-    DateTime::parse_from_rfc3339(text?).ok().map(|t| t.timestamp())
+    text?.parse::<Timestamp>().ok().map(|t| t.as_second())
 }
 
 fn below<'a>(items: &'a BTreeMap<String, Item>, path: &str) -> impl Iterator<Item = (&'a String, &'a Item)> {
@@ -158,7 +158,7 @@ impl Files {
 
     /// The files directly in a folder: name, size and month.
     pub fn direct(&self, path: &str) -> Vec<(String, u64, Option<String>)> {
-        let month = |t: i64| DateTime::from_timestamp(t, 0).map(|t| t.format("%Y-%m").to_string());
+        let month = |t: i64| Timestamp::from_second(t).ok().map(|t| t.strftime("%Y-%m").to_string());
         self.within(path).filter_map(|i| Some((i.name.clone(), i.size?, i.changed.and_then(month)))).collect()
     }
 

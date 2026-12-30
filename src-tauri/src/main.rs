@@ -40,8 +40,8 @@ mod vhd;
 #[cfg(windows)]
 mod wsl;
 
-use chrono::{Local, NaiveDateTime, TimeDelta};
 use cloud::{Cloud, Rclone};
+use jiff::{civil::DateTime, SignedDuration, ZonedDateTime};
 use language::t;
 use monitor::{Disk, Kind, Level, Monitor, Settings};
 use serde::Serialize;
@@ -67,7 +67,7 @@ struct State {
     settings: Settings,
     monitor: Monitor,
     disks: Vec<Disk>,
-    last_log: Option<NaiveDateTime>,
+    last_log: Option<DateTime>,
     networks: Vec<Disk>,
     clouds: Vec<Cloud>,
     /// For everything with a limit in percent.
@@ -106,12 +106,12 @@ fn check(app: &AppHandle) {
     let all = disks::list();
     // A full USB stick is no reason for a warning, and comes and goes.
     let disks: Vec<Disk> = all.iter().filter(|d| d.kind == Kind::Fixed).cloned().collect();
-    let now = Local::now().naive_local();
+    let now = ZonedDateTime::now().datetime();
     let (alerts, level) = {
         let mut guard = shared.state();
         let state = &mut *guard;
         state.disks = all;
-        if state.last_log.is_none_or(|t| now - t >= TimeDelta::minutes(15)) && !disks.is_empty() {
+        if state.last_log.is_none_or(|t| now.duration_since(t) >= SignedDuration::from_mins(15)) && !disks.is_empty() {
             match state.store.append(now, &disks) {
                 Ok(()) => state.last_log = Some(now),
                 Err(e) => eprintln!("history not saved: {e}"),
@@ -151,7 +151,7 @@ fn notify(app: &AppHandle, title: &str, alerts: &[String]) {
 /// Warns about storage with a limit in percent.
 fn watch(app: &AppHandle, spaces: &[Disk], title: &str) {
     let shared = app.state::<App>();
-    let now = Local::now().naive_local();
+    let now = ZonedDateTime::now().datetime();
     let alerts = {
         let mut guard = shared.state();
         let state = &mut *guard;
@@ -291,7 +291,7 @@ fn status(app: AppHandle) -> Status {
 
 #[tauri::command(async)]
 fn history(app: AppHandle, disk: String, days: u16) -> Result<Vec<Point>, String> {
-    let from = Local::now().naive_local() - TimeDelta::days(days.into());
+    let from = ZonedDateTime::now().datetime() - SignedDuration::from_hours(24 * i64::from(days));
     app.state::<App>().state().store.history(&disk, from).map_err(|e| format!("The history cannot be read: {e}"))
 }
 

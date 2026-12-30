@@ -52,7 +52,7 @@ impl Log {
             self.events.pop_front();
         }
         self.count += 1;
-        let time = chrono::Local::now().timestamp_millis();
+        let time = jiff::Timestamp::now().as_millisecond();
         self.events.push_back(Event { number: self.count, time, what, path: path.into() });
     }
 }
